@@ -405,3 +405,141 @@ def run_manufacture(scio_name=None):
 	print(f"  SCIO: /app/subcontracting-inward-order/{scio_name}")
 	print(f"  Work Order: /app/work-order/{wo.name}")
 	print(f"  Stock Entry: /app/stock-entry/{se.name}")
+
+
+def run_delivery_and_invoice(scio_name=None):
+	"""Ship painted items back via Delivery Note, then invoice the service.
+
+	Cancels any existing "Subcontracting Delivery" Stock Entry on the SCIO
+	(we use the DN instead for e-way bill compliance), then:
+	  - creates a DN for the finished good (zero rate; customer-owned)
+	  - creates a Sales Invoice from the Sales Order for the service line
+
+	Call with a specific SCIO, or leave blank to pick the only one.
+	"""
+	from erpnext.selling.doctype.sales_order.sales_order import (
+		make_sales_invoice,
+	)
+
+	if not scio_name:
+		scios = frappe.get_all(
+			"Subcontracting Inward Order",
+			filters={"docstatus": 1},
+			pluck="name",
+		)
+		if len(scios) != 1:
+			frappe.throw(f"Expected exactly one SCIO, found {len(scios)}: {scios}")
+		scio_name = scios[0]
+
+	print(f"SCIO: {scio_name}")
+	scio = frappe.get_doc("Subcontracting Inward Order", scio_name)
+
+	print("Cancel Subcontracting Delivery SE (if any):")
+	sc_delivery_ses = frappe.get_all(
+		"Stock Entry",
+		filters={
+			"subcontracting_inward_order": scio_name,
+			"purpose": "Subcontracting Delivery",
+			"docstatus": 1,
+		},
+		pluck="name",
+	)
+	for se_name in sc_delivery_ses:
+		se = frappe.get_doc("Stock Entry", se_name)
+		se.cancel()
+		print(f"  cancelled: Stock Entry {se_name}")
+	if not sc_delivery_ses:
+		print("  none to cancel")
+
+	# Release the SCIO's FG stock reservation so DN can consume the stock.
+	fg_item_codes = [it.item_code for it in scio.items]
+	sres = frappe.get_all(
+		"Stock Reservation Entry",
+		filters={
+			"voucher_type": "Subcontracting Inward Order",
+			"voucher_no": scio_name,
+			"item_code": ["in", fg_item_codes],
+			"docstatus": 1,
+		},
+		pluck="name",
+	)
+	for sre_name in sres:
+		sre = frappe.get_doc("Stock Reservation Entry", sre_name)
+		sre.cancel()
+		print(f"  cancelled: Stock Reservation Entry {sre_name}")
+
+	scio.reload()
+
+	print("Delivery Note:")
+	existing_dn = frappe.get_all(
+		"Delivery Note",
+		filters={"customer": scio.customer, "docstatus": ["<", 2]},
+		pluck="name",
+	)
+	if existing_dn:
+		dn_name = existing_dn[0]
+		print(f"  exists: Delivery Note {dn_name}")
+	else:
+		service_rate_by_fg = {}
+		for svc in scio.service_items:
+			service_rate_by_fg[svc.fg_item] = flt(svc.rate)
+		dn_items = []
+		for fg_item in scio.items:
+			qty = flt(fg_item.produced_qty) - flt(fg_item.delivered_qty)
+			if qty <= 0:
+				continue
+			declared_rate = service_rate_by_fg.get(fg_item.item_code, 1)
+			dn_items.append(
+				{
+					"item_code": fg_item.item_code,
+					"qty": qty,
+					"uom": fg_item.stock_uom,
+					"warehouse": fg_item.delivery_warehouse,
+					"rate": declared_rate,
+					"allow_zero_valuation_rate": 1,
+				}
+			)
+		dn = frappe.get_doc(
+			{
+				"doctype": "Delivery Note",
+				"customer": scio.customer,
+				"company": scio.company,
+				"posting_date": today(),
+				"currency": "INR",
+				"conversion_rate": 1,
+				"disable_rounded_total": 1,
+				"items": dn_items,
+			}
+		)
+		dn.insert(ignore_permissions=True)
+		dn.submit()
+		dn_name = dn.name
+		print(f"  created & submitted: Delivery Note {dn_name}")
+
+	print("Sales Invoice:")
+	existing_si = frappe.db.sql(
+		"""
+		SELECT DISTINCT si.name
+		FROM `tabSales Invoice` si
+		JOIN `tabSales Invoice Item` sii ON sii.parent = si.name
+		WHERE sii.sales_order = %s AND si.docstatus < 2
+		LIMIT 1
+		""",
+		(scio.sales_order,),
+	)
+	if existing_si:
+		si_name = existing_si[0][0]
+		print(f"  exists: Sales Invoice {si_name}")
+	else:
+		si = make_sales_invoice(scio.sales_order)
+		si = frappe.get_doc(si)
+		si.insert(ignore_permissions=True)
+		si.submit()
+		si_name = si.name
+		print(f"  created & submitted: Sales Invoice {si_name}")
+
+	frappe.db.commit()
+	print("Done.")
+	print(f"  SCIO: /app/subcontracting-inward-order/{scio_name}")
+	print(f"  Delivery Note: /app/delivery-note/{dn_name}")
+	print(f"  Sales Invoice: /app/sales-invoice/{si_name}")
