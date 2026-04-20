@@ -407,6 +407,22 @@ def run_manufacture(scio_name=None):
 	print(f"  Stock Entry: /app/stock-entry/{se.name}")
 
 
+def reset_delivery_and_invoice():
+	"""Cancel any submitted DN and SI so run_delivery_and_invoice can redo them."""
+	for si in frappe.get_all(
+		"Sales Invoice", filters={"docstatus": 1}, pluck="name"
+	):
+		frappe.get_doc("Sales Invoice", si).cancel()
+		print(f"  cancelled: Sales Invoice {si}")
+	for dn in frappe.get_all(
+		"Delivery Note", filters={"docstatus": 1}, pluck="name"
+	):
+		frappe.get_doc("Delivery Note", dn).cancel()
+		print(f"  cancelled: Delivery Note {dn}")
+	frappe.db.commit()
+	print("Done.")
+
+
 def run_delivery_and_invoice(scio_name=None):
 	"""Ship painted items back via Delivery Note, then invoice the service.
 
@@ -497,6 +513,7 @@ def run_delivery_and_invoice(scio_name=None):
 					"warehouse": fg_item.delivery_warehouse,
 					"rate": declared_rate,
 					"allow_zero_valuation_rate": 1,
+					"scio_detail": fg_item.name,
 				}
 			)
 		dn = frappe.get_doc(
@@ -508,6 +525,7 @@ def run_delivery_and_invoice(scio_name=None):
 				"currency": "INR",
 				"conversion_rate": 1,
 				"disable_rounded_total": 1,
+				"subcontracting_inward_order": scio_name,
 				"items": dn_items,
 			}
 		)

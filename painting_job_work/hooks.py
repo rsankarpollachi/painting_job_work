@@ -86,7 +86,7 @@ app_license = "mit"
 # ------------
 
 # before_install = "painting_job_work.install.before_install"
-# after_install = "painting_job_work.install.after_install"
+after_install = "painting_job_work.install.after_install"
 
 # Uninstallation
 # ------------
@@ -138,13 +138,24 @@ app_license = "mit"
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+	"Delivery Note": {
+		"on_submit": "painting_job_work.overrides.delivery_note.on_submit",
+		"on_cancel": "painting_job_work.overrides.delivery_note.on_cancel",
+	},
+}
+
+fixtures = [
+	{
+		"dt": "Custom Field",
+		"filters": [
+			["name", "in", [
+				"Delivery Note-subcontracting_inward_order",
+				"Delivery Note Item-scio_detail",
+			]],
+		],
+	},
+]
 
 # Scheduled Tasks
 # ---------------
