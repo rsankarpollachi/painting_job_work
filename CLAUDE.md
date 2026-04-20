@@ -43,36 +43,55 @@ This app extends those — it does not replace them.
 - **Painting stages**: multi-stage (primer → base → topcoat) modeled as separate operations on a Job Card / Routing, so each stage can be tracked, timed, and quality-checked independently.
 - **No upstream modification**: all extension via Frappe's customization hooks (Custom Fields, doctype overrides via hooks, server scripts, custom doctypes).
 
-## Planned structure (after `bench new-app`)
+## Repo layout (as scaffolded by `bench new-app`)
 
 ```
 painting-job-work/                  # repo root (hyphenated)
     painting_job_work/              # Python package (snake_case)
         hooks.py                    # registers all extensions
-        modules.txt
-        painting_job_work/          # module folder
-            doctype/                # custom doctypes (e.g. Paint Spec)
-            print_format/
-            report/
-        public/
-        fixtures/                   # custom fields, property setters
-    pyproject.toml
-    README.md
+        modules.txt                 # lists modules (currently: "Painting Job Work")
+        patches.txt                 # migration patches registry
+        painting_job_work/          # module folder → doctype/ etc. go here
+        public/                     # static assets (JS/CSS bundles)
+        templates/                  # Jinja templates / www pages
+        config/                     # desktop/workspace config
+        patches/                    # migration patch scripts
+    pyproject.toml                  # app metadata + ruff config
+    .pre-commit-config.yaml
+    CLAUDE.md, README.md, docs/
 ```
 
-## Commands (will be filled in once bench is set up)
+## Local environment (already set up)
 
-This repo is a Frappe app; it cannot be run standalone. All build/test/run commands go through `bench` from the bench root, not from this directory.
+- **Bench**: `~/frappe-bench/` (pre-existing, bench 5.29.1)
+- **Site for this app**: `painting.localhost` (admin password: `admin`)
+- **Other site**: `erpnext.localhost` — user's separate experiment, do not touch
+- **Bench registers this app via a symlink**: `~/frappe-bench/apps/painting_job_work` → `/Users/rsankarpollachi/git/EPRNext-dev/painting-job-work`. Code lives in git; bench sees it transparently.
+- **Installed on painting.localhost**: frappe 16.15.0, erpnext 16.14.0, painting_job_work 0.0.1
+
+## Commands
+
+All bench commands run from `~/frappe-bench/`, not from this repo.
 
 ```bash
-# Install into a site
-bench --site <site> install-app painting_job_work
+# Start all services (web, worker, scheduler, etc.) — leave running in a terminal
+bench start
+
+# Browse the app
+open http://painting.localhost:8000
+# Login: Administrator / admin
+
+# Re-install on this site (destructive — wipes site data for this app)
+bench --site painting.localhost reinstall
 
 # Run this app's tests
-bench --site <site> run-tests --app painting_job_work
+bench --site painting.localhost run-tests --app painting_job_work
 
-# Migrate after schema changes
-bench --site <site> migrate
+# Apply schema changes after editing a doctype .json
+bench --site painting.localhost migrate
+
+# Export customizations (Custom Fields, Property Setters, Client Scripts) as fixtures
+bench --site painting.localhost export-fixtures --app painting_job_work
 ```
 
 ## Working notes for Claude
