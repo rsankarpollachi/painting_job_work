@@ -10,7 +10,7 @@ Run with:
 """
 
 import frappe
-from frappe.utils import add_days, today
+from frappe.utils import add_days, flt, today
 
 
 def _get_default_company():
@@ -326,3 +326,82 @@ def create_demo_transactions():
 	print(f"  Quotation: /app/quotation/{quotation_name}")
 	print(f"  Sales Order: /app/sales-order/{so_name}")
 	print(f"  SCIO (draft): /app/subcontracting-inward-order/{scio_name}")
+
+
+def run_manufacture(scio_name=None):
+	"""Drive the Manufacture step on a submitted SCIO.
+
+	Creates a Work Order from the SCIO, submits it, then creates and
+	submits a Manufacture-purpose Stock Entry against that Work Order.
+
+	Call with a specific SCIO, or leave blank to pick the only open one.
+	"""
+	from erpnext.manufacturing.doctype.work_order.work_order import (
+		make_stock_entry as make_wo_stock_entry,
+	)
+
+	if not scio_name:
+		open_scios = frappe.get_all(
+			"Subcontracting Inward Order",
+			filters={"docstatus": 1, "status": ["!=", "Closed"]},
+			pluck="name",
+		)
+		if len(open_scios) != 1:
+			frappe.throw(
+				f"Expected exactly one open SCIO, found {len(open_scios)}: {open_scios}"
+			)
+		scio_name = open_scios[0]
+
+	print(f"SCIO: {scio_name}")
+	scio = frappe.get_doc("Subcontracting Inward Order", scio_name)
+
+	print("Work Order:")
+	existing_wo = frappe.get_all(
+		"Work Order",
+		filters={"subcontracting_inward_order": scio_name, "docstatus": ["<", 2]},
+		pluck="name",
+	)
+	if existing_wo:
+		wo_name = existing_wo[0]
+		print(f"  exists: Work Order {wo_name}")
+	else:
+		scio.make_work_order()
+		wo_name = frappe.get_all(
+			"Work Order",
+			filters={"subcontracting_inward_order": scio_name, "docstatus": 0},
+			pluck="name",
+		)[0]
+		print(f"  created: Work Order {wo_name}")
+
+	wo = frappe.get_doc("Work Order", wo_name)
+	if wo.docstatus == 0:
+		wip = frappe.db.get_value(
+			"Warehouse",
+			{"warehouse_name": "Work In Progress", "company": wo.company},
+			"name",
+		)
+		if wip and not wo.wip_warehouse:
+			wo.wip_warehouse = wip
+		wo.skip_transfer = 1
+		wo.save()
+		wo.submit()
+		print(f"  submitted: Work Order {wo.name}")
+
+	print("Manufacture Stock Entry:")
+	wo.reload()
+	remaining = flt(wo.qty) - flt(wo.produced_qty)
+	if remaining <= 0:
+		print(f"  already fully produced ({wo.produced_qty}/{wo.qty})")
+		return
+
+	se_dict = make_wo_stock_entry(wo.name, "Manufacture", qty=remaining)
+	se = frappe.get_doc(se_dict)
+	se.insert(ignore_permissions=True)
+	se.submit()
+	print(f"  created & submitted: Stock Entry {se.name} (qty {remaining})")
+
+	frappe.db.commit()
+	print("Done.")
+	print(f"  SCIO: /app/subcontracting-inward-order/{scio_name}")
+	print(f"  Work Order: /app/work-order/{wo.name}")
+	print(f"  Stock Entry: /app/stock-entry/{se.name}")
