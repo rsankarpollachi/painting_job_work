@@ -1,0 +1,82 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+A Frappe **custom app** named `painting_job_work` that layers painting-job-work specific data and workflows on top of ERPNext v16's built-in Inward Subcontracting feature.
+
+The reference ERPNext source code lives at `/Users/rsankarpollachi/git/EPRNext-dev/erpnext-16.14.0/` (separate repo). **Never modify that source** — this app must remain installable on any standard ERPNext v16 site.
+
+## Why a custom app, not an ERPNext fork
+
+The user runs a job-work painting business and wants the app distributable to other sites later. Any change to upstream ERPNext would have to be re-applied on every install and tracked through ERPNext upgrades.
+
+## Domain (one-paragraph context)
+
+User paints customer-owned items (chairs etc.). Customer ships raw items via DC → user receives, paints in stages (primer → base → topcoat) → ships back → invoices for the painting service only. **The painted items are never owned by the user; no Purchase Receipt or Purchase Invoice is created at any point.**
+
+## How the flow maps to ERPNext objects
+
+| Step | ERPNext doctype |
+|---|---|
+| Customer enquiry | Opportunity |
+| Proposal (with min qty, rate, validity, T&Cs) | Quotation (service item) |
+| Customer awards PO | Sales Order |
+| Customer ships raw item via DC | Subcontracting Inward Order + "Receive from Customer" Stock Entry |
+| Multi-stage painting | Job Card / operations on a Manufacture Stock Entry |
+| Ship painted item back | "Subcontracting Delivery" Stock Entry → Delivery Note |
+| Bill painting service | Sales Invoice |
+
+## Upstream features we lean on (do not duplicate)
+
+ERPNext v16 already provides:
+- `Subcontracting Inward Order` doctype (`erpnext/subcontracting/doctype/subcontracting_inward_order/`)
+- `SubcontractingInwardController` (`erpnext/controllers/subcontracting_inward_controller.py`) — handles "Receive from Customer", "Manufacture", "Subcontracting Delivery", "Return Raw Material to Customer"
+- `is_customer_provided_item` flag on Item — the standard way to mark customer-owned material so it has zero valuation and is not treated as a purchase
+
+This app extends those — it does not replace them.
+
+## Design decisions captured so far
+
+- **Tracking granularity**: batch-level for now (no per-item serial numbers). Revisit if customers later demand per-piece traceability.
+- **Painting stages**: multi-stage (primer → base → topcoat) modeled as separate operations on a Job Card / Routing, so each stage can be tracked, timed, and quality-checked independently.
+- **No upstream modification**: all extension via Frappe's customization hooks (Custom Fields, doctype overrides via hooks, server scripts, custom doctypes).
+
+## Planned structure (after `bench new-app`)
+
+```
+painting-job-work/                  # repo root (hyphenated)
+    painting_job_work/              # Python package (snake_case)
+        hooks.py                    # registers all extensions
+        modules.txt
+        painting_job_work/          # module folder
+            doctype/                # custom doctypes (e.g. Paint Spec)
+            print_format/
+            report/
+        public/
+        fixtures/                   # custom fields, property setters
+    pyproject.toml
+    README.md
+```
+
+## Commands (will be filled in once bench is set up)
+
+This repo is a Frappe app; it cannot be run standalone. All build/test/run commands go through `bench` from the bench root, not from this directory.
+
+```bash
+# Install into a site
+bench --site <site> install-app painting_job_work
+
+# Run this app's tests
+bench --site <site> run-tests --app painting_job_work
+
+# Migrate after schema changes
+bench --site <site> migrate
+```
+
+## Working notes for Claude
+
+- Before adding a custom doctype, check whether a Custom Field on an existing ERPNext doctype solves the problem — the upgrade path is much smoother.
+- When extending an ERPNext controller, prefer `doc_events` / `override_doctype_class` hooks over monkey-patching.
+- Keep all customizations exportable as **fixtures** so they apply on fresh installs at other sites.
