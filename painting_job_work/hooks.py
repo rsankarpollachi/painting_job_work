@@ -143,6 +143,12 @@ doc_events = {
 		"on_submit": "painting_job_work.overrides.delivery_note.on_submit",
 		"on_cancel": "painting_job_work.overrides.delivery_note.on_cancel",
 	},
+	"Job Card": {
+		"validate": "painting_job_work.overrides.job_card.validate",
+		"on_submit": "painting_job_work.overrides.job_card.on_submit",
+		"on_update_after_submit": "painting_job_work.overrides.job_card.on_update_after_submit",
+		"on_cancel": "painting_job_work.overrides.job_card.on_cancel",
+	},
 }
 
 fixtures = [
@@ -152,6 +158,20 @@ fixtures = [
 			["name", "in", [
 				"Delivery Note-subcontracting_inward_order",
 				"Delivery Note Item-scio_detail",
+				"Operation-painting_section",
+				"Operation-painting_stage",
+				"Operation-default_paint_item",
+				"Operation-default_paint_warehouse",
+				"Operation-default_dry_time_hours",
+				"Job Card-painting_section",
+				"Job Card-painting_stage",
+				"Job Card-paint_item",
+				"Job Card-paint_warehouse",
+				"Job Card-paint_qty",
+				"Job Card-painting_col_break",
+				"Job Card-dry_time_hours",
+				"Job Card-dry_until",
+				"Job Card-paint_consumption_se",
 			]],
 		],
 	},

@@ -88,13 +88,73 @@ def create_demo_data():
 		},
 	)
 
+	print("Paint items:")
+	for code, name in [
+		("PAINT-PRIMER", "Primer Paint"),
+		("PAINT-BASE", "Base Paint"),
+		("PAINT-TOPCOAT", "Topcoat Paint"),
+	]:
+		_upsert(
+			"Item",
+			{"item_code": code},
+			{
+				"item_code": code,
+				"item_name": name,
+				"item_group": "Raw Material",
+				"stock_uom": "Litre",
+				"is_stock_item": 1,
+				"is_purchase_item": 1,
+			},
+		)
+
+	print("Paint Warehouse:")
+	paint_wh = _ensure_paint_warehouse(company)
+
+	print("Painting Workstation:")
+	_upsert(
+		"Workstation",
+		{"workstation_name": "Paint Booth"},
+		{
+			"workstation_name": "Paint Booth",
+			"hour_rate_electricity": 0,
+			"hour_rate_consumable": 0,
+			"hour_rate_rent": 0,
+			"hour_rate_labour": 0,
+		},
+	)
+
+	print("Painting Operations:")
+	for stage, paint_item in [
+		("Primer", "PAINT-PRIMER"),
+		("Base", "PAINT-BASE"),
+		("Topcoat", "PAINT-TOPCOAT"),
+	]:
+		op_name = f"Paint - {stage}"
+		body = {
+			"name": op_name,
+			"workstation": "Paint Booth",
+			"painting_stage": stage,
+			"default_paint_item": paint_item,
+			"default_paint_warehouse": paint_wh,
+			"default_dry_time_hours": 4,
+		}
+		_upsert("Operation", {"name": op_name}, body)
+
+	print("Stock raw paint inventory (one-time top-up):")
+	_seed_paint_stock(company, paint_wh)
+
 	print("BOM (regular) for CHAIR-PAINTED:")
 	existing_bom = frappe.db.exists(
 		"BOM", {"item": "CHAIR-PAINTED", "is_active": 1, "is_default": 1}
 	)
 	if existing_bom:
 		bom_name = existing_bom
-		print(f"  exists: BOM {bom_name}")
+		has_ops = frappe.db.get_value("BOM", bom_name, "with_operations")
+		if not has_ops:
+			print(f"  amending BOM {bom_name} to add painting operations...")
+			bom_name = _amend_bom_with_painting_ops(bom_name, company)
+		else:
+			print(f"  exists: BOM {bom_name}")
 	else:
 		bom = frappe.get_doc(
 			{
@@ -106,6 +166,7 @@ def create_demo_data():
 				"conversion_rate": 1,
 				"is_active": 1,
 				"is_default": 1,
+				"with_operations": 1,
 				"items": [
 					{
 						"item_code": "CHAIR-RAW",
@@ -113,6 +174,26 @@ def create_demo_data():
 						"uom": "Nos",
 						"rate": 0,
 						"allow_alternative_item": 0,
+					},
+				],
+				"operations": [
+					{
+						"operation": "Paint - Primer",
+						"workstation": "Paint Booth",
+						"time_in_mins": 30,
+						"hour_rate": 0,
+					},
+					{
+						"operation": "Paint - Base",
+						"workstation": "Paint Booth",
+						"time_in_mins": 45,
+						"hour_rate": 0,
+					},
+					{
+						"operation": "Paint - Topcoat",
+						"workstation": "Paint Booth",
+						"time_in_mins": 30,
+						"hour_rate": 0,
 					},
 				],
 			}
@@ -144,6 +225,109 @@ def create_demo_data():
 
 	frappe.db.commit()
 	print("Done.")
+
+
+def _amend_bom_with_painting_ops(bom_name, company):
+	"""Add painting operations to an existing submitted BOM via direct insert.
+
+	A clean amend would require cancelling the BOM, which is blocked when
+	a SCIO/Work Order is already linked. For demo purposes we insert the
+	child rows directly so future Work Orders pick up the operations.
+	"""
+	import time
+
+	ops = [
+		("Paint - Primer", 30),
+		("Paint - Base", 45),
+		("Paint - Topcoat", 30),
+	]
+	for idx, (op_name, mins) in enumerate(ops, start=1):
+		exists = frappe.db.exists(
+			"BOM Operation", {"parent": bom_name, "operation": op_name}
+		)
+		if exists:
+			print(f"  exists: BOM Operation {op_name} on {bom_name}")
+			continue
+		row_name = f"bompo{int(time.time() * 1000)}{idx}"
+		frappe.db.sql(
+			"""
+			INSERT INTO `tabBOM Operation`
+				(name, creation, modified, owner, modified_by, docstatus, idx,
+				 parent, parentfield, parenttype,
+				 operation, workstation, time_in_mins, hour_rate, base_hour_rate,
+				 operating_cost, base_operating_cost, fixed_time)
+			VALUES
+				(%(name)s, NOW(), NOW(), 'Administrator', 'Administrator', 1, %(idx)s,
+				 %(parent)s, 'operations', 'BOM',
+				 %(op)s, 'Paint Booth', %(mins)s, 0, 0,
+				 0, 0, 0)
+			""",
+			{
+				"name": row_name,
+				"idx": idx,
+				"parent": bom_name,
+				"op": op_name,
+				"mins": mins,
+			},
+		)
+		print(f"  inserted: BOM Operation {op_name} ({mins} min) on {bom_name}")
+
+	frappe.db.set_value("BOM", bom_name, "with_operations", 1)
+	return bom_name
+
+
+def _ensure_paint_warehouse(company):
+	existing = frappe.db.get_value(
+		"Warehouse",
+		{"warehouse_name": "Paint Stock", "company": company, "disabled": 0},
+		"name",
+	)
+	if existing:
+		print(f"  exists: Warehouse {existing}")
+		return existing
+	parent = frappe.db.get_value(
+		"Warehouse", {"company": company, "is_group": 1}, "name"
+	)
+	wh = frappe.get_doc({
+		"doctype": "Warehouse",
+		"warehouse_name": "Paint Stock",
+		"company": company,
+		"parent_warehouse": parent,
+		"is_group": 0,
+	})
+	wh.insert(ignore_permissions=True)
+	print(f"  created: Warehouse {wh.name}")
+	return wh.name
+
+
+def _seed_paint_stock(company, paint_warehouse):
+	"""One-time top-up: 100L each of primer/base/topcoat at ₹500/L."""
+	for code in ("PAINT-PRIMER", "PAINT-BASE", "PAINT-TOPCOAT"):
+		on_hand = flt(
+			frappe.db.get_value(
+				"Bin", {"item_code": code, "warehouse": paint_warehouse}, "actual_qty"
+			)
+		)
+		if on_hand >= 100:
+			print(f"  exists: stock for {code} ({on_hand} L)")
+			continue
+		se = frappe.get_doc({
+			"doctype": "Stock Entry",
+			"stock_entry_type": "Material Receipt",
+			"company": company,
+			"items": [
+				{
+					"item_code": code,
+					"qty": 100,
+					"t_warehouse": paint_warehouse,
+					"basic_rate": 500,
+					"uom": "Litre",
+				}
+			],
+		})
+		se.insert(ignore_permissions=True)
+		se.submit()
+		print(f"  receipt: {code} 100 L @ ₹500 ({se.name})")
 
 
 def _ensure_customer_warehouse(company, customer):
@@ -386,6 +570,22 @@ def run_manufacture(scio_name=None):
 		wo.save()
 		wo.submit()
 		print(f"  submitted: Work Order {wo.name}")
+	# Commit so the WO + auto-created Job Cards survive even if the
+	# Manufacture SE step below fails (it requires JCs to be completed).
+	frappe.db.commit()
+
+	open_painting_jcs = frappe.get_all(
+		"Job Card",
+		filters={"work_order": wo.name, "painting_stage": ["!=", ""], "status": ["!=", "Completed"]},
+		pluck="name",
+	)
+	if open_painting_jcs:
+		print(
+			f"  Painting stages incomplete ({len(open_painting_jcs)} JCs). "
+			"Run painting_job_work.demo_setup.run_painting_stages first."
+		)
+		print(f"  WO: /app/work-order/{wo.name}")
+		return
 
 	print("Manufacture Stock Entry:")
 	wo.reload()
@@ -405,6 +605,78 @@ def run_manufacture(scio_name=None):
 	print(f"  SCIO: /app/subcontracting-inward-order/{scio_name}")
 	print(f"  Work Order: /app/work-order/{wo.name}")
 	print(f"  Stock Entry: /app/stock-entry/{se.name}")
+
+
+def run_painting_stages(wo_name=None, paint_qty_per_chair=1.0):
+	"""Walk Job Cards through Primer -> Base -> Topcoat, recording paint.
+
+	For each painting-stage Job Card on the Work Order:
+	  - sets paint_qty = qty * paint_qty_per_chair
+	  - sets dry_time_hours = 0 (so demo doesn't have to wait)
+	  - submits the JC and marks it Completed
+	  - completion triggers a Material Issue Stock Entry (paint consumption)
+	"""
+	from frappe.utils import now_datetime
+
+	if not wo_name:
+		wos = frappe.get_all(
+			"Work Order",
+			filters={"docstatus": 1, "status": ["!=", "Completed"]},
+			pluck="name",
+			order_by="creation desc",
+		)
+		if not wos:
+			frappe.throw("No active Work Order found.")
+		wo_name = wos[0]
+
+	print(f"Work Order: {wo_name}")
+	wo = frappe.get_doc("Work Order", wo_name)
+	jcs = frappe.get_all(
+		"Job Card",
+		filters={"work_order": wo_name, "painting_stage": ["in", ["Primer", "Base", "Topcoat"]]},
+		fields=["name", "painting_stage", "status", "paint_consumption_se"],
+	)
+	stage_order = {"Primer": 0, "Base": 1, "Topcoat": 2}
+	jcs.sort(key=lambda j: stage_order.get(j.painting_stage, 99))
+
+	if not jcs:
+		print("  No painting-stage Job Cards on this Work Order.")
+		return
+
+	for entry in jcs:
+		if entry.status == "Completed" and entry.paint_consumption_se:
+			print(f"  skip: {entry.name} ({entry.painting_stage}) already done with SE {entry.paint_consumption_se}")
+			continue
+
+		jc = frappe.get_doc("Job Card", entry.name)
+		paint_qty = flt(wo.qty) * flt(paint_qty_per_chair)
+		jc.paint_qty = paint_qty
+		jc.dry_time_hours = 0  # zero for demo so next stage isn't gated by drying
+		if not jc.time_logs:
+			now = now_datetime()
+			jc.append(
+				"time_logs",
+				{
+					"from_time": now,
+					"to_time": now,
+					"time_in_mins": 1,
+					"completed_qty": wo.qty,
+				},
+			)
+		jc.status = "Completed"
+		if jc.docstatus == 0:
+			jc.save()
+			jc.submit()
+		else:
+			jc.save()  # triggers on_update_after_submit -> consumes paint
+		jc.reload()
+		print(
+			f"  done: {jc.name} stage={jc.painting_stage} paint_qty={paint_qty} "
+			f"se={jc.paint_consumption_se}"
+		)
+
+	frappe.db.commit()
+	print("Done. Now run painting_job_work.demo_setup.run_manufacture for the SE step.")
 
 
 def reset_delivery_and_invoice():
