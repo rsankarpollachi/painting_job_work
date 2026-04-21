@@ -175,6 +175,10 @@ fixtures = [
 			]],
 		],
 	},
+	{
+		"dt": "Print Format",
+		"filters": [["name", "in", ["Painting Proposal"]]],
+	},
 ]
 
 # Scheduled Tasks

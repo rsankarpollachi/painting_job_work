@@ -1,0 +1,163 @@
+{#-
+Painting Proposal print format.
+
+Context: `doc` is the Quotation. All company branding is hard-coded
+here (logo/address), all assumption text is hard-coded in the template.
+Only the `valid_till` date comes from the Quotation itself.
+-#}
+
+<style>
+	.painting-proposal { color: #1f2937; font-family: "Helvetica Neue", Arial, sans-serif; }
+	.painting-proposal h1 { font-size: 22px; margin: 0; letter-spacing: 2px; }
+	.painting-proposal h2 { font-size: 14px; margin: 16px 0 8px 0; color: #111827; border-bottom: 1px solid #d1d5db; padding-bottom: 4px; }
+	.painting-proposal .brand { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+	.painting-proposal .brand .co-name { font-size: 20px; font-weight: 700; color: #111827; }
+	.painting-proposal .brand .co-addr { font-size: 10px; color: #4b5563; line-height: 1.4; }
+	.painting-proposal .meta-table, .painting-proposal .items-table, .painting-proposal .totals-table { width: 100%; border-collapse: collapse; }
+	.painting-proposal .meta-table td { padding: 4px 0; font-size: 11px; vertical-align: top; }
+	.painting-proposal .meta-table .label { color: #6b7280; width: 120px; }
+	.painting-proposal .items-table th, .painting-proposal .items-table td { border: 1px solid #d1d5db; padding: 6px 8px; font-size: 11px; }
+	.painting-proposal .items-table th { background: #f3f4f6; text-align: left; font-weight: 600; }
+	.painting-proposal .items-table td.num { text-align: right; }
+	.painting-proposal .totals-table td { padding: 4px 8px; font-size: 11px; }
+	.painting-proposal .totals-table .label { text-align: right; color: #4b5563; }
+	.painting-proposal .totals-table .val { text-align: right; width: 120px; }
+	.painting-proposal .totals-table .grand { font-weight: 700; border-top: 2px solid #111827; }
+	.painting-proposal .assumptions { font-size: 11px; line-height: 1.5; color: #374151; }
+	.painting-proposal .assumptions ol { padding-left: 18px; margin: 4px 0; }
+	.painting-proposal .sign-block { margin-top: 40px; display: flex; justify-content: space-between; }
+	.painting-proposal .sign-block .block { width: 45%; font-size: 11px; }
+	.painting-proposal .sign-block .line { border-top: 1px solid #111827; margin-top: 40px; padding-top: 4px; color: #6b7280; }
+</style>
+
+<div class="painting-proposal">
+
+	<div class="brand">
+		<div>
+			<div class="co-name">FACTRYFACT PAINTING WORKS</div>
+			<div class="co-addr">
+				No. 14, Industrial Estate, Sri Vari Road<br>
+				Pollachi, Tamil Nadu 642001<br>
+				GSTIN: 33AAACF1234L1Z5 &nbsp;|&nbsp; Phone: +91 99999 99999<br>
+				factryfact.com@gmail.com
+			</div>
+		</div>
+		<div style="text-align: right;">
+			<h1>PROPOSAL</h1>
+			<div style="font-size: 11px; color: #6b7280; margin-top: 4px;">{{ doc.name }}</div>
+		</div>
+	</div>
+
+	<h2>Quotation Details</h2>
+	<table class="meta-table">
+		<tr>
+			<td class="label">Quotation Date</td>
+			<td>{{ frappe.utils.formatdate(doc.transaction_date, "dd MMM yyyy") }}</td>
+			<td class="label">Valid Until</td>
+			<td>
+				{%- if doc.valid_till -%}
+					{{ frappe.utils.formatdate(doc.valid_till, "dd MMM yyyy") }}
+				{%- else -%}
+					<span style="color: #dc2626;">Not set</span>
+				{%- endif -%}
+			</td>
+		</tr>
+		<tr>
+			<td class="label">Customer</td>
+			<td colspan="3"><strong>{{ doc.customer_name or doc.party_name }}</strong></td>
+		</tr>
+		{% if doc.customer_address %}
+		<tr>
+			<td class="label">Billing Address</td>
+			<td colspan="3">{{ doc.address_display or "" }}</td>
+		</tr>
+		{% endif %}
+		{% if doc.contact_display %}
+		<tr>
+			<td class="label">Attention</td>
+			<td colspan="3">{{ doc.contact_display }}{% if doc.contact_mobile %} &nbsp;·&nbsp; {{ doc.contact_mobile }}{% endif %}</td>
+		</tr>
+		{% endif %}
+	</table>
+
+	<h2>Scope of Work</h2>
+	<table class="items-table">
+		<thead>
+			<tr>
+				<th style="width: 5%;">#</th>
+				<th style="width: 50%;">Service / Item</th>
+				<th style="width: 10%;" class="num">Qty</th>
+				<th style="width: 10%;">UOM</th>
+				<th style="width: 12%;" class="num">Rate ({{ doc.currency }})</th>
+				<th style="width: 13%;" class="num">Amount ({{ doc.currency }})</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for item in doc.items %}
+			<tr>
+				<td class="num">{{ loop.index }}</td>
+				<td>
+					<strong>{{ item.item_name }}</strong>
+					{% if item.description and item.description != item.item_name %}
+						<div style="color: #6b7280; font-size: 10px; margin-top: 2px;">{{ item.description | striptags }}</div>
+					{% endif %}
+				</td>
+				<td class="num">{{ "%.0f" % item.qty }}</td>
+				<td>{{ item.uom }}</td>
+				<td class="num">{{ "{:,.2f}".format(item.rate) }}</td>
+				<td class="num">{{ "{:,.2f}".format(item.amount) }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	<table class="totals-table" style="margin-top: 8px;">
+		<tr>
+			<td class="label">Subtotal</td>
+			<td class="val">{{ doc.currency }} {{ "{:,.2f}".format(doc.total) }}</td>
+		</tr>
+		{% for tax in doc.taxes %}
+		<tr>
+			<td class="label">{{ tax.description }}</td>
+			<td class="val">{{ doc.currency }} {{ "{:,.2f}".format(tax.tax_amount) }}</td>
+		</tr>
+		{% endfor %}
+		<tr class="grand">
+			<td class="label">Grand Total</td>
+			<td class="val">{{ doc.currency }} {{ "{:,.2f}".format(doc.grand_total) }}</td>
+		</tr>
+	</table>
+
+	<h2>Assumptions &amp; Scope Inclusions</h2>
+	<div class="assumptions">
+		<ol>
+			<li>Rates quoted are for <strong>painting service only</strong>. Raw items to be painted are supplied by the customer at our premises; we do not buy or own the items.</li>
+			<li>Customer to deliver items clean and free of grease, wax, or loose rust. Heavy surface preparation (sanding, rust removal, dent repair) is not included and will be quoted separately if required.</li>
+			<li>Painting scope: <strong>3-coat system</strong> — primer, base coat, topcoat. Inter-coat dry time follows our standard schedule per paint system.</li>
+			<li>Color match is to the swatch or RAL code confirmed in writing. Minor batch-to-batch variation (&lt; 1&nbsp;ΔE) is considered acceptable.</li>
+			<li>Finish: standard gloss unless otherwise specified. Matte / satin / textured finishes on request at revised rates.</li>
+			<li>Inbound and outbound freight, loading / unloading, and e-way bill generation are <strong>customer's responsibility</strong> unless quoted explicitly.</li>
+			<li>Standard turnaround: <strong>5–7 working days</strong> from receipt of material, subject to ambient conditions and batch size.</li>
+			<li>Payment: <strong>50% advance</strong> on order confirmation, <strong>balance on delivery</strong>. GST extra as applicable.</li>
+			<li>This proposal is valid until the date shown above. Rates are subject to revision after that date, especially in case of material-cost movement &gt; 10%.</li>
+			<li>Any work falling outside the scope above will be confirmed in writing and quoted as a change order before execution.</li>
+		</ol>
+	</div>
+
+	{% if doc.terms %}
+		<h2>Additional Terms</h2>
+		<div class="assumptions">{{ doc.terms }}</div>
+	{% endif %}
+
+	<div class="sign-block">
+		<div class="block">
+			<div><strong>For Factryfact Painting Works</strong></div>
+			<div class="line">Authorised Signatory</div>
+		</div>
+		<div class="block">
+			<div><strong>Accepted for {{ doc.customer_name or doc.party_name }}</strong></div>
+			<div class="line">Name, Designation, Date &amp; Seal</div>
+		</div>
+	</div>
+
+</div>
