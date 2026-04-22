@@ -32,6 +32,7 @@ Living document. Captures decisions; do not treat as a spec.
 - **Customer warehouse model** — *one warehouse per customer*. SCIO validation requires `Warehouse.customer == scio.customer`, so the model is forced. demo_setup auto-creates `<Customer> Stock` per customer.
 - **Paint consumption tracking** — *yes*. Each painting stage's Job Card carries `paint_item`, `paint_warehouse`, `paint_qty`. On stage completion, a Material Issue Stock Entry is auto-created consuming paint_qty from paint_warehouse. Paint stock seeded by demo at `Paint Stock - SVE` warehouse.
 - **DN replacing Subcontracting Delivery SE** — Indian e-way bill compliance requires a Delivery Note for every physical material movement. Custom Field `Delivery Note.subcontracting_inward_order` + per-row `scio_detail` link the DN back to the SCIO so per-item `delivered_qty` updates on submit/cancel.
+- **Create SCIO button = upstream ERPNext button + painting defaults** — the "Create → Subcontracting Inward Order" button on a submitted, `is_subcontracted=1` Sales Order is what ops use. A `before_insert` hook (`overrides/scio.py`) auto-fills `customer_warehouse` (first Warehouse linked to `Customer`), `set_delivery_warehouse` (site's Finished Goods), and each item's `delivery_warehouse` — so the draft arrives already review-ready.
 
 ## Open design questions
 
@@ -44,16 +45,16 @@ Everything the customer flow needs that ERPNext doesn't ship out of the box. Sta
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Item-level paint specs (color, finish, primer required, dry time) — Custom Field on Item | TODO |
-| 2 | Quotation template for painting — pre-populated T&Cs, min-qty enforcement | TODO |
-| 3 | Proposal PDF print format | TODO |
-| 4 | Job Card print format with paint specs | TODO |
-| 5 | Delivery Note with before/after photos field | TODO |
+| 1 | Item-level paint specs (color, finish, primer required, dry time) — Custom Field on Item | **Done** (Custom Fields + Item-spec override in Job Card `_apply_stage_defaults`) |
+| 2 | Quotation template for painting — pre-populated T&Cs, min-qty enforcement | **Done** (`Painting Settings` single doctype with `enforce_min_qty` toggle + default T&Cs; Quotation `before_insert`/`validate` hooks) |
+| 3 | Proposal PDF print format | **Done** (`Painting Proposal` print format on Quotation) |
+| 4 | Job Card print format with paint specs | **Done** (`Painting Job Card` print format) |
+| 5 | Delivery Note with before/after photos field | **Done** (`before_photo` / `after_photo` Custom Fields) |
 | 6 | Customer-owned stock report (drill-down) | **Done** (`Customer Owned Stock` script report) |
-| 7 | Job aging by stage report | TODO |
-| 8 | Paint consumption by SKU report | TODO |
-| 9 | Quotation → SCIO automation | TODO |
-| 10 | Notifications (proposal sent/approved, material received, ready, invoiced) | TODO |
+| 7 | Job aging by stage report | **Done** (`Job Aging By Stage` script report) |
+| 8 | Paint consumption by SKU report | **Done** (`Paint Consumption By SKU` script report) |
+| 9 | Quotation → SO → SCIO automation | **Done** (upstream SO "Create SCIO" button + `before_insert` hook fills painting defaults) |
+| 10 | Notifications (proposal sent/approved, material received, ready, invoiced) | **Done** (5 Notification fixtures, all Submit-event Email) |
 | 11 | DN ↔ SCIO link so DN updates `delivered_qty` (e-way bill flow) | **Done** (Custom Fields + doc_events) |
 | 12 | Multi-stage Job Card with dry-time gating + paint consumption | **Done** (Operation master config + Job Card overrides) |
 
@@ -64,7 +65,9 @@ Everything the customer flow needs that ERPNext doesn't ship out of the box. Sta
 | Function | What it does |
 |---|---|
 | `create_demo_data` | Seeds Customer, Items (chair raw, painted FG, service), paint items (Primer/Base/Topcoat), Paint Stock warehouse, Workstation, 3 Operations with stage config, BOM with 3 painting operations, Subcontracting BOM, paint-stock material receipt |
-| `create_demo_transactions` | Creates Quotation → Sales Order → draft SCIO (linked) |
+| `create_demo_transactions` | Creates Quotation → Sales Order → draft SCIO (linked; painting defaults auto-filled by `before_insert` hook) |
+| `run_receive_from_customer(scio, qty=None)` | Submits a "Receive from Customer" Stock Entry on the SCIO. `qty` caps per-RM-line receipt for partial-receive scenarios (TC-02) |
+| `run_return_raw_material(scio, qty=None)` | Submits a "Return Raw Material to Customer" Stock Entry (TC-03) returning unused received stock from the customer warehouse |
 | `run_manufacture` | Submits Work Order from SCIO; commits early so auto-created Job Cards persist; gates Manufacture SE on all painting stages being Completed |
 | `run_painting_stages` | Walks all 3 painting Job Cards in order, sets `paint_qty` + `dry_time_hours=0`, completes each — auto-triggers paint consumption Stock Entry per stage |
 | `run_delivery_and_invoice` | Cancels any Subcontracting Delivery SE on the SCIO; releases Stock Reservation; creates DN (e-way bill) + Sales Invoice |
@@ -74,12 +77,18 @@ Typical end-to-end run on a fresh site:
 ```
 bench --site painting.localhost execute painting_job_work.demo_setup.create_demo_data
 bench --site painting.localhost execute painting_job_work.demo_setup.create_demo_transactions
-# Receive from Customer happens in the SCIO UI (programmatic alternative TBD)
+# Submit the SCIO in the UI, then:
+bench --site painting.localhost execute painting_job_work.demo_setup.run_receive_from_customer
 bench --site painting.localhost execute painting_job_work.demo_setup.run_manufacture       # creates WO + 3 JCs
 bench --site painting.localhost execute painting_job_work.demo_setup.run_painting_stages   # completes all 3 stages, consumes paint
 bench --site painting.localhost execute painting_job_work.demo_setup.run_manufacture       # now runs the Manufacture SE
 bench --site painting.localhost execute painting_job_work.demo_setup.run_delivery_and_invoice
 ```
+
+### Edge-case scenarios
+
+- **TC-02 (partial receive)** — customer ships 6/10 chairs first. Run `run_receive_from_customer(qty=6)`, then later `run_receive_from_customer(qty=4)`. SCIO `received_qty` accumulates across both SEs.
+- **TC-03 (return raw material)** — customer over-shipped or cancelled. After a receipt but before Manufacture, call `run_return_raw_material(qty=N)` to ship unused raw stock back out of the customer warehouse. Returned qty is deducted from what's available for Work Orders.
 
 ## Out of scope (for v1)
 

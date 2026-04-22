@@ -448,7 +448,13 @@ def _ensure_sales_order(quotation_name):
 	return so.name
 
 
-def _ensure_scio(so_name, customer_warehouse, delivery_warehouse):
+def _ensure_scio(so_name):
+	"""Build a draft SCIO from a submitted Sales Order.
+
+	Painting defaults (customer_warehouse, delivery_warehouse) are filled
+	in by the `before_insert` hook on Subcontracting Inward Order, so this
+	function does not need to set them explicitly.
+	"""
 	from erpnext.selling.doctype.sales_order.sales_order import (
 		make_subcontracting_inward_order,
 	)
@@ -463,10 +469,6 @@ def _ensure_scio(so_name, customer_warehouse, delivery_warehouse):
 		return existing
 
 	scio = make_subcontracting_inward_order(so_name)
-	scio.customer_warehouse = customer_warehouse
-	scio.set_delivery_warehouse = delivery_warehouse
-	for item in scio.get("items") or []:
-		item.delivery_warehouse = delivery_warehouse
 	scio.insert(ignore_permissions=True)
 	print(f"  created (draft): {scio.name}")
 	return scio.name
@@ -483,16 +485,7 @@ def create_demo_transactions():
 	company = _get_default_company()
 
 	print("Customer Warehouse:")
-	customer_warehouse = _ensure_customer_warehouse(company, "Acme Furniture")
-	delivery_warehouse = frappe.db.get_value(
-		"Warehouse",
-		{"warehouse_name": "Finished Goods", "company": company},
-		"name",
-	) or frappe.db.get_value(
-		"Warehouse",
-		{"company": company, "is_group": 0, "customer": ["in", ["", None]]},
-		"name",
-	)
+	_ensure_customer_warehouse(company, "Acme Furniture")
 
 	print("Quotation:")
 	quotation_name = _ensure_quotation()
@@ -501,7 +494,7 @@ def create_demo_transactions():
 	so_name = _ensure_sales_order(quotation_name)
 
 	print("Subcontracting Inward Order (draft):")
-	scio_name = _ensure_scio(so_name, customer_warehouse, delivery_warehouse)
+	scio_name = _ensure_scio(so_name)
 
 	frappe.db.commit()
 	print("Done.")
@@ -510,6 +503,96 @@ def create_demo_transactions():
 	print(f"  Quotation: /app/quotation/{quotation_name}")
 	print(f"  Sales Order: /app/sales-order/{so_name}")
 	print(f"  SCIO (draft): /app/subcontracting-inward-order/{scio_name}")
+
+
+def _resolve_single_scio(scio_name=None, require_submitted=True):
+	if scio_name:
+		return scio_name
+	filters = {"docstatus": 1} if require_submitted else {"docstatus": ["<", 2]}
+	scios = frappe.get_all("Subcontracting Inward Order", filters=filters, pluck="name")
+	if len(scios) != 1:
+		frappe.throw(f"Expected exactly one SCIO, found {len(scios)}: {scios}")
+	return scios[0]
+
+
+def run_receive_from_customer(scio_name=None, qty=None):
+	"""Create & submit a Receive-from-Customer Stock Entry for the SCIO.
+
+	`qty` limits the receipt quantity per RM line (for partial-receive
+	scenarios, TC-02). Leave `qty` blank to receive the full outstanding
+	quantity the SCIO asks for. Idempotent: after a full receipt, further
+	calls short-circuit.
+	"""
+	scio_name = _resolve_single_scio(scio_name)
+	print(f"SCIO: {scio_name}")
+	scio = frappe.get_doc("Subcontracting Inward Order", scio_name)
+
+	se_dict = scio.make_rm_stock_entry_inward()
+	se_dict = dict(se_dict)
+	items = se_dict.get("items") or []
+	if not items:
+		print("  Nothing left to receive.")
+		return
+
+	if qty is not None:
+		qty = flt(qty)
+		for row in items:
+			row["qty"] = min(flt(row.get("qty")), qty)
+			row["transfer_qty"] = row["qty"]
+
+	se_dict["items"] = [r for r in items if flt(r.get("qty")) > 0]
+	if not se_dict["items"]:
+		print("  Nothing to receive after applying qty filter.")
+		return
+
+	se = frappe.get_doc(se_dict)
+	se.insert(ignore_permissions=True)
+	se.submit()
+	frappe.db.commit()
+	total = sum(flt(r.qty) for r in se.items)
+	print(f"  created & submitted: Stock Entry {se.name} (qty {total})")
+	print(f"  SCIO: /app/subcontracting-inward-order/{scio_name}")
+	print(f"  Stock Entry: /app/stock-entry/{se.name}")
+	return se.name
+
+
+def run_return_raw_material(scio_name=None, qty=None):
+	"""Create & submit a Return-Raw-Material-to-Customer SE (TC-03).
+
+	Returns leftover raw material from the customer warehouse back to the
+	customer (e.g. customer over-shipped, or cancelled mid-order). `qty`
+	caps the return quantity per RM line; leave blank to return the full
+	returnable balance (received − work-order-consumed − already-returned).
+	"""
+	scio_name = _resolve_single_scio(scio_name)
+	print(f"SCIO: {scio_name}")
+	scio = frappe.get_doc("Subcontracting Inward Order", scio_name)
+
+	se_dict = scio.make_rm_return()
+	se_dict = dict(se_dict)
+	items = se_dict.get("items") or []
+	items = [r for r in items if flt(r.get("qty")) > 0]
+	if not items:
+		print("  Nothing to return (no unused received qty).")
+		return
+
+	if qty is not None:
+		qty = flt(qty)
+		for row in items:
+			row["qty"] = min(flt(row.get("qty")), qty)
+			row["transfer_qty"] = row["qty"]
+		items = [r for r in items if flt(r.get("qty")) > 0]
+
+	se_dict["items"] = items
+	se = frappe.get_doc(se_dict)
+	se.insert(ignore_permissions=True)
+	se.submit()
+	frappe.db.commit()
+	total = sum(flt(r.qty) for r in se.items)
+	print(f"  created & submitted: Stock Entry {se.name} (returned {total})")
+	print(f"  SCIO: /app/subcontracting-inward-order/{scio_name}")
+	print(f"  Stock Entry: /app/stock-entry/{se.name}")
+	return se.name
 
 
 def run_manufacture(scio_name=None):
@@ -616,7 +699,9 @@ def run_painting_stages(wo_name=None, paint_qty_per_chair=1.0):
 	  - submits the JC and marks it Completed
 	  - completion triggers a Material Issue Stock Entry (paint consumption)
 	"""
-	from frappe.utils import now_datetime
+	from datetime import timedelta
+
+	from frappe.utils import get_datetime, now_datetime
 
 	if not wo_name:
 		wos = frappe.get_all(
@@ -643,6 +728,11 @@ def run_painting_stages(wo_name=None, paint_qty_per_chair=1.0):
 		print("  No painting-stage Job Cards on this Work Order.")
 		return
 
+	# Stagger each JC's time log so they don't collide with each other or
+	# with prior demo runs on the same workstation (ERPNext raises
+	# OverlapError otherwise). Anchor strictly after the latest existing
+	# time log on each workstation so re-runs never overlap older JCs.
+	cursor = {}
 	for entry in jcs:
 		if entry.status == "Completed" and entry.paint_consumption_se:
 			print(f"  skip: {entry.name} ({entry.painting_stage}) already done with SE {entry.paint_consumption_se}")
@@ -653,12 +743,39 @@ def run_painting_stages(wo_name=None, paint_qty_per_chair=1.0):
 		jc.paint_qty = paint_qty
 		jc.dry_time_hours = 0  # zero for demo so next stage isn't gated by drying
 		if not jc.time_logs:
-			now = now_datetime()
+			ws = jc.workstation or ""
+			anchor = cursor.get(ws)
+			if not anchor:
+				# Validate_time_logs scans both Job Card Time Log AND Job Card
+				# Scheduled Time (auto-allocated slots). Anchor strictly after
+				# the latest of either on this workstation, else our window
+				# falls inside a prior run's scheduled slot.
+				latest = frappe.db.sql(
+					"""
+					SELECT GREATEST(
+						COALESCE((SELECT MAX(jctl.to_time)
+						          FROM `tabJob Card Time Log` jctl
+						          JOIN `tabJob Card` jc ON jc.name = jctl.parent
+						          WHERE jc.workstation = %(ws)s AND jc.docstatus < 2), '1970-01-01'),
+						COALESCE((SELECT MAX(jcst.to_time)
+						          FROM `tabJob Card Scheduled Time` jcst
+						          JOIN `tabJob Card` jc ON jc.name = jcst.parent
+						          WHERE jc.workstation = %(ws)s AND jc.docstatus < 2), '1970-01-01')
+					)
+					""",
+					{"ws": ws},
+				)
+				latest_to = latest and latest[0] and latest[0][0]
+				now = now_datetime()
+				anchor = max(get_datetime(latest_to), now) if latest_to else now
+			start = anchor + timedelta(seconds=1)
+			end = start + timedelta(seconds=1)
+			cursor[ws] = end
 			jc.append(
 				"time_logs",
 				{
-					"from_time": now,
-					"to_time": now,
+					"from_time": start,
+					"to_time": end,
 					"time_in_mins": 1,
 					"completed_qty": wo.qty,
 				},
@@ -761,7 +878,7 @@ def run_delivery_and_invoice(scio_name=None):
 	print("Delivery Note:")
 	existing_dn = frappe.get_all(
 		"Delivery Note",
-		filters={"customer": scio.customer, "docstatus": ["<", 2]},
+		filters={"subcontracting_inward_order": scio_name, "docstatus": ["<", 2]},
 		pluck="name",
 	)
 	if existing_dn:
