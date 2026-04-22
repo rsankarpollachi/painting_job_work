@@ -8,6 +8,77 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 
 CUSTOM_FIELDS = {
+	"Item": [
+		{
+			"fieldname": "painting_section",
+			"label": "Painting Specs",
+			"fieldtype": "Section Break",
+			"insert_after": "is_sub_contracted_item",
+			"depends_on": "eval:doc.is_sub_contracted_item",
+			"collapsible": 1,
+		},
+		{
+			"fieldname": "paint_color",
+			"label": "Paint Color / RAL Code",
+			"fieldtype": "Data",
+			"insert_after": "painting_section",
+		},
+		{
+			"fieldname": "paint_finish",
+			"label": "Finish",
+			"fieldtype": "Select",
+			"options": "\nGloss\nMatte\nSatin\nTextured",
+			"insert_after": "paint_color",
+			"default": "Gloss",
+		},
+		{
+			"fieldname": "requires_primer",
+			"label": "Requires Primer",
+			"fieldtype": "Check",
+			"insert_after": "paint_finish",
+			"default": "1",
+		},
+		{
+			"fieldname": "painting_col_break",
+			"fieldtype": "Column Break",
+			"insert_after": "requires_primer",
+		},
+		{
+			"fieldname": "coats_required",
+			"label": "Coats Required",
+			"fieldtype": "Int",
+			"insert_after": "painting_col_break",
+			"default": "3",
+			"description": "Total coats including primer (default 3 = primer + base + topcoat).",
+		},
+		{
+			"fieldname": "paint_qty_per_unit",
+			"label": "Paint Qty per Unit (per coat)",
+			"fieldtype": "Float",
+			"insert_after": "coats_required",
+			"description": "Litres of paint consumed per finished unit, per stage. Job Card pre-fills paint_qty as this × WO qty.",
+		},
+		{
+			"fieldname": "dry_time_hours_per_coat",
+			"label": "Dry Time per Coat (Hours)",
+			"fieldtype": "Float",
+			"insert_after": "paint_qty_per_unit",
+			"description": "Overrides Operation default on the Job Card if set.",
+		},
+		{
+			"fieldname": "paint_notes",
+			"label": "Painting Notes",
+			"fieldtype": "Small Text",
+			"insert_after": "dry_time_hours_per_coat",
+		},
+		{
+			"fieldname": "min_painting_qty",
+			"label": "Minimum Painting Qty (per Quotation)",
+			"fieldtype": "Float",
+			"insert_after": "paint_notes",
+			"description": "Lower bound enforced on Quotation when Painting Settings → 'Enforce Minimum Painting Qty' is on. Blank means no item-specific minimum (falls back to Painting Settings default).",
+		},
+	],
 	"Delivery Note": [
 		{
 			"fieldname": "subcontracting_inward_order",
@@ -17,6 +88,39 @@ CUSTOM_FIELDS = {
 			"insert_after": "customer",
 			"read_only": 1,
 			"print_hide": 1,
+		},
+		{
+			"fieldname": "painting_photos_section",
+			"label": "Painting Photos",
+			"fieldtype": "Section Break",
+			"insert_after": "more_info",
+			"collapsible": 1,
+		},
+		{
+			"fieldname": "before_photo",
+			"label": "Before Photo",
+			"fieldtype": "Attach Image",
+			"insert_after": "painting_photos_section",
+			"allow_on_submit": 1,
+		},
+		{
+			"fieldname": "painting_photos_col_break",
+			"fieldtype": "Column Break",
+			"insert_after": "before_photo",
+		},
+		{
+			"fieldname": "after_photo",
+			"label": "After Photo",
+			"fieldtype": "Attach Image",
+			"insert_after": "painting_photos_col_break",
+			"allow_on_submit": 1,
+		},
+		{
+			"fieldname": "painting_photo_notes",
+			"label": "Photo Notes",
+			"fieldtype": "Small Text",
+			"insert_after": "after_photo",
+			"allow_on_submit": 1,
 		},
 	],
 	"Delivery Note Item": [

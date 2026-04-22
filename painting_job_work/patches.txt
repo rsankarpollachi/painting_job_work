@@ -6,3 +6,6 @@
 # Patches added in this section will be executed after doctypes are migrated
 painting_job_work.patches.install_dn_scio_fields
 painting_job_work.patches.install_painting_stage_fields
+painting_job_work.patches.install_item_paint_specs
+painting_job_work.patches.install_dn_photo_fields
+painting_job_work.patches.install_min_qty_field

@@ -60,6 +60,12 @@ def on_cancel(doc, method=None):
 def _apply_stage_defaults(doc):
 	if not doc.get("operation"):
 		return
+	# Only initialize once — once painting_stage is set, respect whatever
+	# the user (or caller) has put in dry_time_hours / paint_qty etc.
+	# A blanket re-apply overwrites a legitimate 0 (Python falsy) with the
+	# Operation's default, which would silently break dry-time gating.
+	if doc.get("painting_stage"):
+		return
 	op = frappe.db.get_value(
 		"Operation",
 		doc.operation,
@@ -70,12 +76,38 @@ def _apply_stage_defaults(doc):
 		return
 
 	doc.painting_stage = op.painting_stage
-	if not doc.get("paint_item"):
-		doc.paint_item = op.default_paint_item
-	if not doc.get("paint_warehouse"):
-		doc.paint_warehouse = op.default_paint_warehouse
-	if not doc.get("dry_time_hours"):
-		doc.dry_time_hours = op.default_dry_time_hours
+	doc.paint_item = op.default_paint_item
+	doc.paint_warehouse = op.default_paint_warehouse
+	doc.dry_time_hours = op.default_dry_time_hours
+
+	# Pull per-FG paint specs from the production Item (if set). These
+	# override the Operation's defaults — the Item is the authoritative
+	# source for color-specific dry time and per-unit paint quantity.
+	fg_item = _fg_item_for_jc(doc)
+	if not fg_item:
+		return
+	specs = frappe.db.get_value(
+		"Item",
+		fg_item,
+		["dry_time_hours_per_coat", "paint_qty_per_unit"],
+		as_dict=True,
+	)
+	if not specs:
+		return
+	# `is not None` (not truthiness): 0 is a legitimate dry-time value —
+	# e.g. fast-cure paint or demo overrides — and must not fall back to
+	# the Operation default.
+	if specs.dry_time_hours_per_coat is not None:
+		doc.dry_time_hours = specs.dry_time_hours_per_coat
+	wo_qty = flt(frappe.db.get_value("Work Order", doc.work_order, "qty")) if doc.get("work_order") else 0
+	if specs.paint_qty_per_unit and wo_qty and not flt(doc.get("paint_qty")):
+		doc.paint_qty = flt(specs.paint_qty_per_unit) * wo_qty
+
+
+def _fg_item_for_jc(doc):
+	if not doc.get("work_order"):
+		return None
+	return frappe.db.get_value("Work Order", doc.work_order, "production_item")
 
 
 def _check_prior_stage_dry(doc):

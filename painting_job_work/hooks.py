@@ -149,6 +149,13 @@ doc_events = {
 		"on_update_after_submit": "painting_job_work.overrides.job_card.on_update_after_submit",
 		"on_cancel": "painting_job_work.overrides.job_card.on_cancel",
 	},
+	"Subcontracting Inward Order": {
+		"before_insert": "painting_job_work.overrides.scio.before_insert",
+	},
+	"Quotation": {
+		"before_insert": "painting_job_work.overrides.quotation.before_insert",
+		"validate": "painting_job_work.overrides.quotation.validate",
+	},
 }
 
 fixtures = [
@@ -157,7 +164,22 @@ fixtures = [
 		"filters": [
 			["name", "in", [
 				"Delivery Note-subcontracting_inward_order",
+				"Delivery Note-painting_photos_section",
+				"Delivery Note-before_photo",
+				"Delivery Note-painting_photos_col_break",
+				"Delivery Note-after_photo",
+				"Delivery Note-painting_photo_notes",
 				"Delivery Note Item-scio_detail",
+				"Item-painting_section",
+				"Item-paint_color",
+				"Item-paint_finish",
+				"Item-requires_primer",
+				"Item-painting_col_break",
+				"Item-coats_required",
+				"Item-paint_qty_per_unit",
+				"Item-dry_time_hours_per_coat",
+				"Item-paint_notes",
+				"Item-min_painting_qty",
 				"Operation-painting_section",
 				"Operation-painting_stage",
 				"Operation-default_paint_item",
@@ -177,7 +199,21 @@ fixtures = [
 	},
 	{
 		"dt": "Print Format",
-		"filters": [["name", "in", ["Painting Proposal"]]],
+		"filters": [["name", "in", ["Painting Proposal", "Painting Job Card"]]],
+	},
+	{
+		"dt": "Report",
+		"filters": [["name", "in", ["Customer Owned Stock", "Job Aging By Stage", "Paint Consumption By SKU"]]],
+	},
+	{
+		"dt": "Notification",
+		"filters": [["name", "in", [
+			"Painting Proposal Sent",
+			"Painting Proposal Approved",
+			"Painting Material Received",
+			"Painting Ready For Dispatch",
+			"Painting Invoiced",
+		]]],
 	},
 ]
 

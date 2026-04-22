@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "creation": "2026-04-21 00:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "quotation_section",
+  "enforce_min_qty",
+  "default_min_painting_qty",
+  "col_break_qty",
+  "default_terms",
+  "terms_section",
+  "default_terms_html"
+ ],
+ "fields": [
+  {
+   "fieldname": "quotation_section",
+   "fieldtype": "Section Break",
+   "label": "Quotation Defaults"
+  },
+  {
+   "default": "1",
+   "fieldname": "enforce_min_qty",
+   "fieldtype": "Check",
+   "label": "Enforce Minimum Painting Qty on Quotation",
+   "description": "When enabled, a Quotation cannot be saved if any sub-contracted painting item is below its minimum painting qty."
+  },
+  {
+   "fieldname": "default_min_painting_qty",
+   "fieldtype": "Float",
+   "label": "Default Minimum Painting Qty",
+   "description": "Fallback when an Item has no min_painting_qty set. Leave blank to skip enforcement for items without an explicit minimum."
+  },
+  {
+   "fieldname": "col_break_qty",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_terms",
+   "fieldtype": "Link",
+   "options": "Terms and Conditions",
+   "label": "Default Terms & Conditions",
+   "description": "Used to pre-fill new painting Quotations. Falls back to the inline HTML below if not set."
+  },
+  {
+   "fieldname": "terms_section",
+   "fieldtype": "Section Break",
+   "label": "Inline Default T&Cs",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "default_terms_html",
+   "fieldtype": "Text Editor",
+   "label": "Default T&Cs (Inline)"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-04-21 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Painting Job Work",
+ "name": "Painting Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
