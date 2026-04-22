@@ -1,0 +1,30 @@
+{
+ "attach_print": 1,
+ "channel": "Email",
+ "condition": "doc.docstatus == 1 and doc.subcontracting_inward_order",
+ "creation": "2026-04-21 00:00:00",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "Delivery Note",
+ "enabled": 1,
+ "event": "Submit",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "<p>Dear {{ doc.customer_name or doc.customer }},</p>\n<p>Your painted items are ready and have been dispatched. Delivery Note <b>{{ doc.name }}</b> is attached for e-way bill purposes.</p>\n<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\">\n<tr><th>Item</th><th>Qty</th><th>UOM</th></tr>\n{% for it in doc.items %}<tr><td>{{ it.item_code }}</td><td>{{ it.qty }}</td><td>{{ it.uom }}</td></tr>{% endfor %}\n</table>\n{% if doc.before_photo or doc.after_photo %}<p><b>Photos enclosed in the print attachment.</b></p>{% endif %}\n<p>Sales Invoice for the painting service will follow.</p>\n<p>Regards,<br>{{ doc.company }}</p>",
+ "message_type": "HTML",
+ "method": "",
+ "minutes_offset": 0,
+ "modified": "2026-04-21 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Painting Job Work",
+ "name": "Painting Ready For Dispatch",
+ "owner": "Administrator",
+ "recipients": [
+  {"receiver_by_document_field": "contact_email,contact_person"}
+ ],
+ "send_system_notification": 1,
+ "send_to_all_assignees": 0,
+ "sender_email": "",
+ "subject": "Painted Items Dispatched — {{ doc.name }}"
+}

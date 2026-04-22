@@ -1,0 +1,73 @@
+{%- set wo = frappe.get_doc("Work Order", doc.work_order) if doc.work_order else None -%}
+{%- set fg = frappe.get_doc("Item", wo.production_item) if wo else None -%}
+{%- set scio_name = wo.subcontracting_inward_order if wo and wo.subcontracting_inward_order else None -%}
+{%- set scio = frappe.get_doc("Subcontracting Inward Order", scio_name) if scio_name else None -%}
+{%- set customer = scio.customer if scio else (frappe.db.get_value("Sales Order", wo.sales_order, "customer") if wo and wo.sales_order else None) -%}
+<style>
+.pjw-jc h2 { margin: 0 0 4px 0; }
+.pjw-jc .meta { color: #555; margin-bottom: 12px; }
+.pjw-jc table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.pjw-jc th, .pjw-jc td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; vertical-align: top; }
+.pjw-jc th { background: #f2f4f6; font-weight: 600; width: 28%; }
+.pjw-jc .stage-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; color: #fff; }
+.pjw-jc .stage-Primer { background: #b9770e; }
+.pjw-jc .stage-Base { background: #1f618d; }
+.pjw-jc .stage-Topcoat { background: #196f3d; }
+.pjw-jc .signoff { margin-top: 28px; }
+.pjw-jc .signoff td { height: 60px; width: 50%; }
+</style>
+<div class="pjw-jc">
+	<h2>Painting Job Card — {{ doc.name }}</h2>
+	<div class="meta">
+		Work Order <b>{{ doc.work_order }}</b>
+		{% if customer %} · Customer <b>{{ customer }}</b>{% endif %}
+		{% if scio %} · SCIO <b>{{ scio.name }}</b>{% endif %}
+	</div>
+
+	<table>
+		<tr>
+			<th>Stage</th>
+			<td><span class="stage-pill stage-{{ doc.painting_stage }}">{{ doc.painting_stage or "—" }}</span></td>
+		</tr>
+		<tr><th>Operation</th><td>{{ doc.operation or "—" }}</td></tr>
+		<tr><th>Workstation</th><td>{{ doc.workstation or "—" }}</td></tr>
+		<tr><th>FG Item</th><td>{{ wo.production_item if wo else "—" }} — {{ fg.item_name if fg else "" }}</td></tr>
+		<tr><th>Qty for this Card</th><td>{{ doc.for_quantity }}</td></tr>
+		<tr><th>Status</th><td>{{ doc.status }}</td></tr>
+	</table>
+
+	<h3>Paint Specs</h3>
+	<table>
+		<tr><th>Paint Item</th><td>{{ doc.paint_item or "—" }}</td></tr>
+		<tr><th>Paint Warehouse</th><td>{{ doc.paint_warehouse or "—" }}</td></tr>
+		<tr><th>Paint Qty (this stage)</th><td>{{ doc.paint_qty or 0 }} {{ frappe.db.get_value("Item", doc.paint_item, "stock_uom") if doc.paint_item else "" }}</td></tr>
+		<tr><th>Dry Time (Hours)</th><td>{{ doc.dry_time_hours or 0 }}</td></tr>
+		<tr><th>Dry Until</th><td>{{ frappe.format(doc.dry_until, {"fieldtype": "Datetime"}) if doc.dry_until else "—" }}</td></tr>
+		{% if doc.paint_consumption_se %}
+		<tr><th>Consumption SE</th><td>{{ doc.paint_consumption_se }}</td></tr>
+		{% endif %}
+	</table>
+
+	{% if fg %}
+	<h3>Finished Item Specs</h3>
+	<table>
+		<tr><th>Color / RAL</th><td>{{ fg.paint_color or "—" }}</td></tr>
+		<tr><th>Finish</th><td>{{ fg.paint_finish or "—" }}</td></tr>
+		<tr><th>Requires Primer</th><td>{{ "Yes" if fg.requires_primer else "No" }}</td></tr>
+		<tr><th>Coats Required</th><td>{{ fg.coats_required or "—" }}</td></tr>
+		<tr><th>Paint Qty / Unit</th><td>{{ fg.paint_qty_per_unit or "—" }}</td></tr>
+		<tr><th>Dry Time / Coat (h)</th><td>{{ fg.dry_time_hours_per_coat if fg.dry_time_hours_per_coat is not none else "—" }}</td></tr>
+		{% if fg.paint_notes %}
+		<tr><th>Notes</th><td>{{ fg.paint_notes }}</td></tr>
+		{% endif %}
+	</table>
+	{% endif %}
+
+	<table class="signoff">
+		<tr>
+			<th>Painter Sign-off</th>
+			<th>QA Sign-off</th>
+		</tr>
+		<tr><td></td><td></td></tr>
+	</table>
+</div>

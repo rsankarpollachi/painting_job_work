@@ -1,0 +1,30 @@
+{
+ "attach_print": 1,
+ "channel": "Email",
+ "condition": "doc.docstatus == 1",
+ "creation": "2026-04-21 00:00:00",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "Sales Invoice",
+ "enabled": 1,
+ "event": "Submit",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "<p>Dear {{ doc.customer_name or doc.customer }},</p>\n<p>Please find attached invoice <b>{{ doc.name }}</b> for the painting service.</p>\n<p><b>Total:</b> {{ frappe.utils.fmt_money(doc.grand_total, currency=doc.currency) }}<br>\n<b>Due date:</b> {{ frappe.utils.formatdate(doc.due_date) if doc.due_date else \"-\" }}</p>\n<p>Thank you for your business.</p>\n<p>Regards,<br>{{ doc.company }}</p>",
+ "message_type": "HTML",
+ "method": "",
+ "minutes_offset": 0,
+ "modified": "2026-04-21 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Painting Job Work",
+ "name": "Painting Invoiced",
+ "owner": "Administrator",
+ "recipients": [
+  {"receiver_by_document_field": "contact_email,contact_person"}
+ ],
+ "send_system_notification": 1,
+ "send_to_all_assignees": 0,
+ "sender_email": "",
+ "subject": "Invoice {{ doc.name }} — Painting Service"
+}
