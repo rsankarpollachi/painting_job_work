@@ -111,7 +111,7 @@
 </style>
 
 <div class="painting-flow-wrap">
-	<a class="back-to-desk" href="/app/painting-workflow">&larr; Back to Painting Workflow desk</a>
+	<a class="back-to-desk" target="_blank" rel="noopener" href="/app/painting-workflow">Open Painting Workflow desk &rarr;</a>
 	<h1>Painting Job Work — Workflow</h1>
 	<div class="subtitle">Click any node in the diagram to open the corresponding ERPNext list.</div>
 
@@ -159,58 +159,58 @@ flowchart TD
 	classDef deliver fill:#f0fdf4,stroke:#16a34a,color:#14532d
 	classDef branch fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray: 4 3
 
-	click EQ "/app/quotation" "Open Quotation list"
-	click SO "/app/sales-order" "Open Sales Order list"
-	click SCIO "/app/subcontracting-inward-order" "Open SCIO list"
-	click REC "/app/stock-entry/view/list?stock_entry_type=Receive%20from%20Customer" "Receive from Customer SEs"
-	click RET "/app/stock-entry/view/list?stock_entry_type=Return%20Raw%20Material%20to%20Customer" "Return RM SEs"
-	click WO "/app/work-order" "Open Work Order list"
-	click JC1 "/app/job-card/view/list?painting_stage=Primer" "Primer Job Cards"
-	click JC2 "/app/job-card/view/list?painting_stage=Base" "Base Job Cards"
-	click JC3 "/app/job-card/view/list?painting_stage=Topcoat" "Topcoat Job Cards"
-	click MFG "/app/stock-entry/view/list?stock_entry_type=Manufacture" "Manufacture SEs"
-	click DN "/app/delivery-note" "Open Delivery Note list"
-	click SI "/app/sales-invoice" "Open Sales Invoice list"
+	click EQ "/app/quotation" "Open Quotation list" _blank
+	click SO "/app/sales-order" "Open Sales Order list" _blank
+	click SCIO "/app/subcontracting-inward-order" "Open SCIO list" _blank
+	click REC "/app/stock-entry/view/list?stock_entry_type=Receive%20from%20Customer" "Receive from Customer SEs" _blank
+	click RET "/app/stock-entry/view/list?stock_entry_type=Return%20Raw%20Material%20to%20Customer" "Return RM SEs" _blank
+	click WO "/app/work-order" "Open Work Order list" _blank
+	click JC1 "/app/job-card/view/list?painting_stage=Primer" "Primer Job Cards" _blank
+	click JC2 "/app/job-card/view/list?painting_stage=Base" "Base Job Cards" _blank
+	click JC3 "/app/job-card/view/list?painting_stage=Topcoat" "Topcoat Job Cards" _blank
+	click MFG "/app/stock-entry/view/list?stock_entry_type=Manufacture" "Manufacture SEs" _blank
+	click DN "/app/delivery-note" "Open Delivery Note list" _blank
+	click SI "/app/sales-invoice" "Open Sales Invoice list" _blank
 		</div>
 	</div>
 
 	<div class="stage-cards">
 		<div class="stage-card">
 			<h4><span class="step-no">1</span>Enquiry &amp; Proposal</h4>
-			<a href="/app/quotation">Quotations</a>
-			<a href="/app/painting-settings">Painting Settings (T&amp;Cs, min-qty)</a>
+			<a target="_blank" rel="noopener" href="/app/quotation">Quotations</a>
+			<a target="_blank" rel="noopener" href="/app/painting-settings">Painting Settings (T&amp;Cs, min-qty)</a>
 		</div>
 		<div class="stage-card">
 			<h4><span class="step-no">2</span>Award</h4>
-			<a href="/app/sales-order">Sales Orders</a>
+			<a target="_blank" rel="noopener" href="/app/sales-order">Sales Orders</a>
 		</div>
 		<div class="stage-card">
 			<h4><span class="step-no">3</span>Material Receipt</h4>
-			<a href="/app/subcontracting-inward-order">Subcontracting Inward Orders</a>
-			<a href="/app/stock-entry/view/list?stock_entry_type=Receive%20from%20Customer">Receive from Customer (SE)</a>
-			<a href="/app/stock-entry/view/list?stock_entry_type=Return%20Raw%20Material%20to%20Customer">Return RM to Customer (SE)</a>
+			<a target="_blank" rel="noopener" href="/app/subcontracting-inward-order">Subcontracting Inward Orders</a>
+			<a target="_blank" rel="noopener" href="/app/stock-entry/view/list?stock_entry_type=Receive%20from%20Customer">Receive from Customer (SE)</a>
+			<a target="_blank" rel="noopener" href="/app/stock-entry/view/list?stock_entry_type=Return%20Raw%20Material%20to%20Customer">Return RM to Customer (SE)</a>
 		</div>
 		<div class="stage-card">
 			<h4><span class="step-no">4</span>Painting</h4>
-			<a href="/app/work-order">Work Orders</a>
-			<a href="/app/job-card">All Job Cards</a>
-			<a href="/app/bom">BOMs</a>
+			<a target="_blank" rel="noopener" href="/app/work-order">Work Orders</a>
+			<a target="_blank" rel="noopener" href="/app/job-card">All Job Cards</a>
+			<a target="_blank" rel="noopener" href="/app/bom">BOMs</a>
 		</div>
 		<div class="stage-card">
 			<h4><span class="step-no">5</span>Delivery</h4>
-			<a href="/app/delivery-note">Delivery Notes</a>
+			<a target="_blank" rel="noopener" href="/app/delivery-note">Delivery Notes</a>
 		</div>
 		<div class="stage-card">
 			<h4><span class="step-no">6</span>Billing</h4>
-			<a href="/app/sales-invoice">Sales Invoices</a>
+			<a target="_blank" rel="noopener" href="/app/sales-invoice">Sales Invoices</a>
 		</div>
 	</div>
 
 	<div class="reports">
 		<h3>Painting reports</h3>
-		<a href="/app/query-report/Customer Owned Stock">Customer Owned Stock</a>
-		<a href="/app/query-report/Job Aging By Stage">Job Aging By Stage</a>
-		<a href="/app/query-report/Paint Consumption By SKU">Paint Consumption By SKU</a>
+		<a target="_blank" rel="noopener" href="/app/query-report/Customer Owned Stock">Customer Owned Stock</a>
+		<a target="_blank" rel="noopener" href="/app/query-report/Job Aging By Stage">Job Aging By Stage</a>
+		<a target="_blank" rel="noopener" href="/app/query-report/Paint Consumption By SKU">Paint Consumption By SKU</a>
 	</div>
 </div>
 
@@ -221,6 +221,14 @@ flowchart TD
 		securityLevel: "loose",
 		theme: "default",
 		flowchart: { htmlLabels: true, curve: "basis" }
+	});
+	window.addEventListener("load", function () {
+		setTimeout(function () {
+			document.querySelectorAll(".painting-flow-wrap .mermaid a").forEach(function (a) {
+				a.setAttribute("target", "_blank");
+				a.setAttribute("rel", "noopener");
+			});
+		}, 300);
 	});
 </script>
 {% endblock %}
