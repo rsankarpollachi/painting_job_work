@@ -1,7 +1,7 @@
 {
  "app": "painting_job_work",
  "charts": [],
- "content": "[{\"id\":\"hdr_top\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Painting Job Work</b></span>\",\"col\":12}},{\"id\":\"shc_diag\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Workflow Diagram\",\"col\":4}},{\"id\":\"shc_quot\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Quotation\",\"col\":4}},{\"id\":\"shc_scio\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"SCIO List\",\"col\":4}},{\"id\":\"sp1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_stages\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Workflow Stages</b></span>\",\"col\":12}},{\"id\":\"c_enq\",\"type\":\"card\",\"data\":{\"card_name\":\"1. Enquiry & Proposal\",\"col\":4}},{\"id\":\"c_award\",\"type\":\"card\",\"data\":{\"card_name\":\"2. Award\",\"col\":4}},{\"id\":\"c_recv\",\"type\":\"card\",\"data\":{\"card_name\":\"3. Material Receipt\",\"col\":4}},{\"id\":\"c_paint\",\"type\":\"card\",\"data\":{\"card_name\":\"4. Painting\",\"col\":4}},{\"id\":\"c_deliv\",\"type\":\"card\",\"data\":{\"card_name\":\"5. Delivery\",\"col\":4}},{\"id\":\"c_bill\",\"type\":\"card\",\"data\":{\"card_name\":\"6. Billing\",\"col\":4}},{\"id\":\"sp2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_rep\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Reports & Settings</b></span>\",\"col\":12}},{\"id\":\"c_rep\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":6}},{\"id\":\"c_set\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Masters\",\"col\":6}}]",
+ "content": "[{\"id\":\"hdr_top\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Painting Job Work</b></span>\",\"col\":12}},{\"id\":\"shc_diag\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Workflow Diagram\",\"col\":3}},{\"id\":\"shc_quot\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Quotation\",\"col\":3}},{\"id\":\"shc_cust\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Onboard Customer\",\"col\":3}},{\"id\":\"shc_prod\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Setup Product\",\"col\":3}},{\"id\":\"sp1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_wiz\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Wizards</b></span>\",\"col\":12}},{\"id\":\"c_wiz\",\"type\":\"card\",\"data\":{\"card_name\":\"Wizards\",\"col\":12}},{\"id\":\"sp_wiz\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_stages\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Workflow Stages</b></span>\",\"col\":12}},{\"id\":\"c_enq\",\"type\":\"card\",\"data\":{\"card_name\":\"1. Enquiry & Proposal\",\"col\":4}},{\"id\":\"c_award\",\"type\":\"card\",\"data\":{\"card_name\":\"2. Award\",\"col\":4}},{\"id\":\"c_recv\",\"type\":\"card\",\"data\":{\"card_name\":\"3. Material Receipt\",\"col\":4}},{\"id\":\"c_paint\",\"type\":\"card\",\"data\":{\"card_name\":\"4. Painting\",\"col\":4}},{\"id\":\"c_deliv\",\"type\":\"card\",\"data\":{\"card_name\":\"5. Delivery\",\"col\":4}},{\"id\":\"c_bill\",\"type\":\"card\",\"data\":{\"card_name\":\"6. Billing\",\"col\":4}},{\"id\":\"sp2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_rep\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Reports & Settings</b></span>\",\"col\":12}},{\"id\":\"c_rep\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":6}},{\"id\":\"c_set\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Masters\",\"col\":6}}]",
  "creation": "2026-04-23 00:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,6 +13,34 @@
  "is_hidden": 0,
  "label": "Painting Workflow",
  "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Wizards",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Painting Customer Onboarding",
+   "link_count": 0,
+   "link_to": "Painting Customer Onboarding",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Painting Product Setup",
+   "link_count": 0,
+   "link_to": "Painting Product Setup",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
   {
    "hidden": 0,
    "is_query_report": 0,
@@ -288,11 +316,19 @@
    "type": "DocType"
   },
   {
-   "color": "Yellow",
+   "color": "Orange",
    "doc_view": "List",
    "format": "",
-   "label": "SCIO List",
-   "link_to": "Subcontracting Inward Order",
+   "label": "Onboard Customer",
+   "link_to": "Painting Customer Onboarding",
+   "type": "DocType"
+  },
+  {
+   "color": "Purple",
+   "doc_view": "List",
+   "format": "",
+   "label": "Setup Product",
+   "link_to": "Painting Product Setup",
    "type": "DocType"
   }
  ],
