@@ -215,6 +215,10 @@ fixtures = [
 			"Painting Invoiced",
 		]]],
 	},
+	{
+		"dt": "Workspace",
+		"filters": [["name", "in", ["Painting Workflow"]]],
+	},
 ]
 
 # Scheduled Tasks

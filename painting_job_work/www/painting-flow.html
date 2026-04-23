@@ -1,0 +1,226 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block page_content %}
+<style>
+	.painting-flow-wrap {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 24px 16px 64px;
+	}
+	.painting-flow-wrap h1 {
+		margin: 0 0 6px;
+		font-size: 26px;
+	}
+	.painting-flow-wrap .subtitle {
+		color: #6b7280;
+		margin-bottom: 24px;
+	}
+	.painting-flow-wrap .legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 14px;
+		margin: 12px 0 24px;
+		font-size: 12px;
+		color: #4b5563;
+	}
+	.painting-flow-wrap .legend span.dot {
+		display: inline-block;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		margin-right: 6px;
+		vertical-align: middle;
+	}
+	.painting-flow-wrap .mermaid-frame {
+		background: #fff;
+		border: 1px solid #e5e7eb;
+		border-radius: 12px;
+		padding: 24px;
+		overflow-x: auto;
+	}
+	.painting-flow-wrap .mermaid {
+		text-align: center;
+	}
+	.painting-flow-wrap .mermaid svg {
+		max-width: 100%;
+		height: auto;
+	}
+	.painting-flow-wrap .stage-cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+		gap: 14px;
+		margin-top: 28px;
+	}
+	.painting-flow-wrap .stage-card {
+		background: #fff;
+		border: 1px solid #e5e7eb;
+		border-radius: 10px;
+		padding: 14px 16px;
+	}
+	.painting-flow-wrap .stage-card h4 {
+		margin: 0 0 6px;
+		font-size: 14px;
+		color: #111827;
+	}
+	.painting-flow-wrap .stage-card .step-no {
+		display: inline-block;
+		background: #eef2ff;
+		color: #4338ca;
+		font-weight: 600;
+		font-size: 11px;
+		padding: 2px 8px;
+		border-radius: 999px;
+		margin-right: 6px;
+	}
+	.painting-flow-wrap .stage-card a {
+		display: block;
+		padding: 4px 0;
+		font-size: 13px;
+		color: #2563eb;
+		text-decoration: none;
+	}
+	.painting-flow-wrap .stage-card a:hover {
+		text-decoration: underline;
+	}
+	.painting-flow-wrap .reports {
+		margin-top: 32px;
+		padding: 18px 20px;
+		background: #f9fafb;
+		border: 1px solid #e5e7eb;
+		border-radius: 10px;
+	}
+	.painting-flow-wrap .reports h3 {
+		margin: 0 0 10px;
+		font-size: 16px;
+	}
+	.painting-flow-wrap .reports a {
+		display: inline-block;
+		margin-right: 16px;
+		color: #2563eb;
+		text-decoration: none;
+	}
+	.painting-flow-wrap .back-to-desk {
+		display: inline-block;
+		margin-bottom: 12px;
+		font-size: 13px;
+		color: #6b7280;
+		text-decoration: none;
+	}
+</style>
+
+<div class="painting-flow-wrap">
+	<a class="back-to-desk" href="/app/painting-workflow">&larr; Back to Painting Workflow desk</a>
+	<h1>Painting Job Work — Workflow</h1>
+	<div class="subtitle">Click any node in the diagram to open the corresponding ERPNext list.</div>
+
+	<div class="legend">
+		<span><span class="dot" style="background:#4f46e5"></span>Sales / commercial</span>
+		<span><span class="dot" style="background:#0891b2"></span>Material movement</span>
+		<span><span class="dot" style="background:#ea580c"></span>Painting operations</span>
+		<span><span class="dot" style="background:#16a34a"></span>Delivery / billing</span>
+		<span><span class="dot" style="background:#9ca3af"></span>Branch / exception path</span>
+	</div>
+
+	<div class="mermaid-frame">
+		<div class="mermaid">
+flowchart TD
+	EQ["📝 Quotation<br/><small>min-qty + T&amp;Cs</small>"]:::sales
+	SO["📦 Sales Order<br/><small>is_subcontracted=1</small>"]:::sales
+	SCIO["🏭 SCIO<br/><small>customer_warehouse autofilled</small>"]:::material
+	REC["📥 Receive from Customer<br/><small>Stock Entry</small>"]:::material
+	RET["↩️ Return RM to Customer<br/><small>Stock Entry</small>"]:::branch
+	WO["🛠️ Work Order<br/><small>3 Job Cards auto-created</small>"]:::paint
+	JC1["🎨 Job Card: Primer"]:::paint
+	JC2["🎨 Job Card: Base"]:::paint
+	JC3["🎨 Job Card: Topcoat"]:::paint
+	MFG["✅ Manufacture SE"]:::material
+	DN["🚚 Delivery Note<br/><small>e-way bill</small>"]:::deliver
+	SI["💰 Sales Invoice<br/><small>service line only</small>"]:::deliver
+
+	EQ --> SO
+	SO --> SCIO
+	SCIO --> REC
+	REC -. "TC-02 partial OK" .-> REC
+	REC -. "TC-03 over-shipped" .-> RET
+	RET -.-> SCIO
+	REC --> WO
+	WO --> JC1
+	JC1 -- "stage gate + dry time" --> JC2
+	JC2 -- "stage gate + dry time" --> JC3
+	JC3 --> MFG
+	MFG --> DN
+	DN --> SI
+
+	classDef sales fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+	classDef material fill:#ecfeff,stroke:#0891b2,color:#083344
+	classDef paint fill:#fff7ed,stroke:#ea580c,color:#7c2d12
+	classDef deliver fill:#f0fdf4,stroke:#16a34a,color:#14532d
+	classDef branch fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray: 4 3
+
+	click EQ "/app/quotation" "Open Quotation list"
+	click SO "/app/sales-order" "Open Sales Order list"
+	click SCIO "/app/subcontracting-inward-order" "Open SCIO list"
+	click REC "/app/stock-entry/view/list?stock_entry_type=Receive%20from%20Customer" "Receive from Customer SEs"
+	click RET "/app/stock-entry/view/list?stock_entry_type=Return%20Raw%20Material%20to%20Customer" "Return RM SEs"
+	click WO "/app/work-order" "Open Work Order list"
+	click JC1 "/app/job-card/view/list?painting_stage=Primer" "Primer Job Cards"
+	click JC2 "/app/job-card/view/list?painting_stage=Base" "Base Job Cards"
+	click JC3 "/app/job-card/view/list?painting_stage=Topcoat" "Topcoat Job Cards"
+	click MFG "/app/stock-entry/view/list?stock_entry_type=Manufacture" "Manufacture SEs"
+	click DN "/app/delivery-note" "Open Delivery Note list"
+	click SI "/app/sales-invoice" "Open Sales Invoice list"
+		</div>
+	</div>
+
+	<div class="stage-cards">
+		<div class="stage-card">
+			<h4><span class="step-no">1</span>Enquiry &amp; Proposal</h4>
+			<a href="/app/quotation">Quotations</a>
+			<a href="/app/painting-settings">Painting Settings (T&amp;Cs, min-qty)</a>
+		</div>
+		<div class="stage-card">
+			<h4><span class="step-no">2</span>Award</h4>
+			<a href="/app/sales-order">Sales Orders</a>
+		</div>
+		<div class="stage-card">
+			<h4><span class="step-no">3</span>Material Receipt</h4>
+			<a href="/app/subcontracting-inward-order">Subcontracting Inward Orders</a>
+			<a href="/app/stock-entry/view/list?stock_entry_type=Receive%20from%20Customer">Receive from Customer (SE)</a>
+			<a href="/app/stock-entry/view/list?stock_entry_type=Return%20Raw%20Material%20to%20Customer">Return RM to Customer (SE)</a>
+		</div>
+		<div class="stage-card">
+			<h4><span class="step-no">4</span>Painting</h4>
+			<a href="/app/work-order">Work Orders</a>
+			<a href="/app/job-card">All Job Cards</a>
+			<a href="/app/bom">BOMs</a>
+		</div>
+		<div class="stage-card">
+			<h4><span class="step-no">5</span>Delivery</h4>
+			<a href="/app/delivery-note">Delivery Notes</a>
+		</div>
+		<div class="stage-card">
+			<h4><span class="step-no">6</span>Billing</h4>
+			<a href="/app/sales-invoice">Sales Invoices</a>
+		</div>
+	</div>
+
+	<div class="reports">
+		<h3>Painting reports</h3>
+		<a href="/app/query-report/Customer Owned Stock">Customer Owned Stock</a>
+		<a href="/app/query-report/Job Aging By Stage">Job Aging By Stage</a>
+		<a href="/app/query-report/Paint Consumption By SKU">Paint Consumption By SKU</a>
+	</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+	mermaid.initialize({
+		startOnLoad: true,
+		securityLevel: "loose",
+		theme: "default",
+		flowchart: { htmlLabels: true, curve: "basis" }
+	});
+</script>
+{% endblock %}
