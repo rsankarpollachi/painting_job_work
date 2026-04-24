@@ -61,13 +61,23 @@ painting-job-work/                  # repo root (hyphenated)
     CLAUDE.md, README.md, docs/
 ```
 
+## Landing page + onboarding wizards
+
+- **Workspace**: `Painting Workflow` (desk URL `/app/painting-workflow`) — single-page dashboard with shortcuts to the Mermaid diagram, New Quotation, Onboard Customer, Setup Product, and cards for every stage/report.
+- **Mermaid flow page**: `/painting-flow` (www template at `painting_job_work/www/painting-flow.{py,html}`). All node clicks open in a new tab via `_blank` on the mermaid click directive + a post-render JS fallback that forces `target="_blank"` on the rendered SVG anchors.
+- **Painting Customer Onboarding** (`PCO-.YYYY.-.####`, submittable): one form → Customer + customer-owned Warehouse + primary Address + primary Contact. `on_cancel` reverts by deleting all four in reverse dependency order and sets status `Reverted`.
+- **Painting Product Setup** (`PPS-.YYYY.-.####`, submittable): one form → Raw Item (`is_customer_provided_item=1`, `is_purchase_item=0`), FG Item (`is_sub_contracted_item=1` with paint-spec custom fields), Service Item, BOM with 3 painting operations + paint consumption rows, Subcontracting BOM. `on_cancel` deletes all downstream records.
+- **Revert in UI**: open the submitted wizard record → Menu → Cancel. Fails loudly if a downstream record is already linked to a Sales Order / Work Order (expected — revert is for undoing a mistake, not tearing down active records).
+- **Smoke test**: `bench --site <site> execute painting_job_work.tests.wizard_smoke.run` — inserts, submits, reverts both wizards and checks downstream records.
+
 ## Local environment (already set up)
 
 - **Bench**: `~/frappe-bench/` (pre-existing, bench 5.29.1)
-- **Site for this app**: `painting.localhost` (admin password: `admin`)
+- **Sites**: `painting.localhost` (original, with demo data) and `painting-fresh.localhost` (fresh install, used to verify the app is distributable). Admin password on both: `admin`.
 - **Other site**: `erpnext.localhost` — user's separate experiment, do not touch
 - **Bench registers this app via a symlink**: `~/frappe-bench/apps/painting_job_work` → `/Users/rsankarpollachi/git/EPRNext-dev/painting-job-work`. Code lives in git; bench sees it transparently.
-- **Installed on painting.localhost**: frappe 16.15.0, erpnext 16.14.0, painting_job_work 0.0.1
+- **Installed on both painting sites**: frappe 16.15.0, erpnext 16.14.0, painting_job_work 0.0.1
+- **Bench routes by Host header on shared gunicorn port 8000** — the per-site `webserver_port` in `site_config.json` is informational only.
 
 ## Commands
 
