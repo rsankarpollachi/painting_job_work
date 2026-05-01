@@ -1,0 +1,33 @@
+{
+ "attach_print": 0,
+ "channel": "Email",
+ "condition": "doc.docstatus == 1 and doc.purpose == \"Receive from Customer\" and doc.subcontracting_inward_order",
+ "creation": "2026-04-21 00:00:00",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "Stock Entry",
+ "enabled": 1,
+ "event": "Submit",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "<p>Hello,</p>\n<p>We have received the following items for painting against SCIO <b>{{ doc.subcontracting_inward_order }}</b>:</p>\n<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\">\n<tr><th>Item</th><th>Qty</th><th>UOM</th></tr>\n{% for it in doc.items %}<tr><td>{{ it.item_code }}</td><td>{{ it.qty }}</td><td>{{ it.uom }}</td></tr>{% endfor %}\n</table>\n<p>Painting work will commence shortly. We will notify you when your order is ready for dispatch.</p>\n<p>Regards,<br>{{ doc.company }}</p>",
+ "message_type": "HTML",
+ "method": "",
+ "minutes_offset": 0,
+ "modified": "2026-04-21 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Painting Job Work",
+ "name": "Painting Material Received",
+ "owner": "Administrator",
+ "recipients": [
+  {
+   "receiver_by_document_field": "owner",
+   "cc": "{{ frappe.db.get_value('Subcontracting Inward Order', doc.subcontracting_inward_order, 'contact_email') or '' }}"
+  }
+ ],
+ "send_system_notification": 1,
+ "send_to_all_assignees": 0,
+ "sender_email": "",
+ "subject": "Material Received for Painting — SCIO {{ doc.subcontracting_inward_order }}"
+}

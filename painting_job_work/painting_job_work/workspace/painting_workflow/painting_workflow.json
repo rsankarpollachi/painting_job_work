@@ -1,0 +1,337 @@
+{
+ "app": "painting_job_work",
+ "charts": [],
+ "content": "[{\"id\":\"hdr_top\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Painting Job Work</b></span>\",\"col\":12}},{\"id\":\"shc_diag\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Workflow Diagram\",\"col\":3}},{\"id\":\"shc_quot\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Quotation\",\"col\":3}},{\"id\":\"shc_cust\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Onboard Customer\",\"col\":3}},{\"id\":\"shc_prod\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Setup Product\",\"col\":3}},{\"id\":\"sp1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_wiz\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Wizards</b></span>\",\"col\":12}},{\"id\":\"c_wiz\",\"type\":\"card\",\"data\":{\"card_name\":\"Wizards\",\"col\":12}},{\"id\":\"sp_wiz\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_stages\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Workflow Stages</b></span>\",\"col\":12}},{\"id\":\"c_enq\",\"type\":\"card\",\"data\":{\"card_name\":\"1. Enquiry & Proposal\",\"col\":4}},{\"id\":\"c_award\",\"type\":\"card\",\"data\":{\"card_name\":\"2. Award\",\"col\":4}},{\"id\":\"c_recv\",\"type\":\"card\",\"data\":{\"card_name\":\"3. Material Receipt\",\"col\":4}},{\"id\":\"c_paint\",\"type\":\"card\",\"data\":{\"card_name\":\"4. Painting\",\"col\":4}},{\"id\":\"c_deliv\",\"type\":\"card\",\"data\":{\"card_name\":\"5. Delivery\",\"col\":4}},{\"id\":\"c_bill\",\"type\":\"card\",\"data\":{\"card_name\":\"6. Billing\",\"col\":4}},{\"id\":\"sp2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"hdr_rep\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h5\\\"><b>Reports & Settings</b></span>\",\"col\":12}},{\"id\":\"c_rep\",\"type\":\"card\",\"data\":{\"card_name\":\"Reports\",\"col\":6}},{\"id\":\"c_set\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings & Masters\",\"col\":6}}]",
+ "creation": "2026-04-23 00:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "tool",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Painting Workflow",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Wizards",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Painting Customer Onboarding",
+   "link_count": 0,
+   "link_to": "Painting Customer Onboarding",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Painting Product Setup",
+   "link_count": 0,
+   "link_to": "Painting Product Setup",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "1. Enquiry & Proposal",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Quotation",
+   "link_count": 0,
+   "link_to": "Quotation",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Painting Settings",
+   "link_count": 0,
+   "link_to": "Painting Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "2. Award",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Sales Order",
+   "link_count": 0,
+   "link_to": "Sales Order",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "3. Material Receipt",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Subcontracting Inward Order",
+   "link_count": 0,
+   "link_to": "Subcontracting Inward Order",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Stock Entry",
+   "link_count": 0,
+   "link_to": "Stock Entry",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "4. Painting",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Work Order",
+   "link_count": 0,
+   "link_to": "Work Order",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Job Card",
+   "link_count": 0,
+   "link_to": "Job Card",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "BOM",
+   "link_count": 0,
+   "link_to": "BOM",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "5. Delivery",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Delivery Note",
+   "link_count": 0,
+   "link_to": "Delivery Note",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "6. Billing",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Sales Invoice",
+   "link_count": 0,
+   "link_to": "Sales Invoice",
+   "link_type": "DocType",
+   "onboard": 1,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Reports",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Customer Owned Stock",
+   "link_count": 0,
+   "link_to": "Customer Owned Stock",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Job Aging By Stage",
+   "link_count": 0,
+   "link_to": "Job Aging By Stage",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Paint Consumption By SKU",
+   "link_count": 0,
+   "link_to": "Paint Consumption By SKU",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Settings & Masters",
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Painting Settings",
+   "link_count": 0,
+   "link_to": "Painting Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Customer",
+   "link_count": 0,
+   "link_to": "Customer",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Item",
+   "link_count": 0,
+   "link_to": "Item",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Warehouse",
+   "link_count": 0,
+   "link_to": "Warehouse",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Operation",
+   "link_count": 0,
+   "link_to": "Operation",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-04-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Painting Job Work",
+ "name": "Painting Workflow",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 50.0,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "",
+   "format": "",
+   "label": "Workflow Diagram",
+   "link_to": "/painting-flow",
+   "type": "URL",
+   "url": "/painting-flow"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "format": "",
+   "label": "New Quotation",
+   "link_to": "Quotation",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "format": "",
+   "label": "Onboard Customer",
+   "link_to": "Painting Customer Onboarding",
+   "type": "DocType"
+  },
+  {
+   "color": "Purple",
+   "doc_view": "List",
+   "format": "",
+   "label": "Setup Product",
+   "link_to": "Painting Product Setup",
+   "type": "DocType"
+  }
+ ],
+ "title": "Painting Workflow",
+ "type": "Workspace"
+}

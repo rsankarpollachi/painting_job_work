@@ -1,0 +1,30 @@
+{
+ "attach_print": 0,
+ "channel": "Email",
+ "condition": "doc.docstatus == 1",
+ "creation": "2026-04-21 00:00:00",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "Sales Order",
+ "enabled": 1,
+ "event": "Submit",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "<p>Dear {{ doc.customer_name or doc.customer }},</p>\n<p>Thank you for confirming. Sales Order <b>{{ doc.name }}</b> for the painting work has been recorded.</p>\n<p><b>Order total:</b> {{ frappe.utils.fmt_money(doc.grand_total, currency=doc.currency) }}<br>\n<b>Expected delivery:</b> {{ frappe.utils.formatdate(doc.delivery_date) if doc.delivery_date else \"to be scheduled\" }}</p>\n<p>We will notify you once your items have been received at our facility.</p>\n<p>Regards,<br>{{ doc.company }}</p>",
+ "message_type": "HTML",
+ "method": "",
+ "minutes_offset": 0,
+ "modified": "2026-04-21 00:00:00",
+ "modified_by": "Administrator",
+ "module": "Painting Job Work",
+ "name": "Painting Proposal Approved",
+ "owner": "Administrator",
+ "recipients": [
+  {"receiver_by_document_field": "contact_email,contact_person"}
+ ],
+ "send_system_notification": 1,
+ "send_to_all_assignees": 0,
+ "sender_email": "",
+ "subject": "Painting Order Confirmed — {{ doc.name }}"
+}
